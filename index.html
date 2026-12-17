@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Windows 11 Web Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #0078d4;
+      --accent-hover: #106ebe;
+      --glass-bg: rgba(243, 243, 243, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.45);
+      --win-bg: rgba(255, 255, 255, 0.88);
+      --win-text: #1a1a1a;
+      --win-subtle: #5c5c5c;
+      --win-surface: rgba(248, 249, 250, 0.9);
+      --win-border: rgba(0, 0, 0, 0.08);
+      --taskbar-bg: rgba(243, 243, 243, 0.78);
+    }
+
+    body.dark {
+      --glass-bg: rgba(32, 32, 32, 0.76);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --win-bg: rgba(32, 32, 32, 0.90);
+      --win-text: #f3f3f3;
+      --win-subtle: #a3a3a3;
+      --win-surface: rgba(45, 45, 45, 0.85);
+      --win-border: rgba(255, 255, 255, 0.09);
+      --taskbar-bg: rgba(28, 28, 28, 0.82);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, textarea, [contenteditable="true"], .selectable {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: #0b192c;
+      color: var(--win-text);
+    }
+
+    /* Wallpapers */
+    .wp-bloom {
+      background:
+        radial-gradient(circle at 52% 48%, rgba(56, 189, 248, 0.95) 0%, rgba(37, 99, 235, 0.75) 22%, rgba(30, 58, 138, 0.4) 45%, transparent 70%),
+        radial-gradient(circle at 38% 60%, rgba(14, 165, 233, 0.65) 0%, transparent 45%),
+        radial-gradient(circle at 68% 40%, rgba(129, 140, 248, 0.65) 0%, transparent 45%),
+        linear-gradient(135deg, #c7e6ff 0%, #6ba8ff 45%, #1e3a8a 100%);
+    }
+    .wp-bloom-dark {
+      background:
+        radial-gradient(circle at 50% 48%, rgba(59, 130, 246, 0.65) 0%, rgba(37, 99, 235, 0.35) 25%, rgba(15, 23, 42, 0.2) 55%, transparent 75%),
+        radial-gradient(circle at 65% 38%, rgba(99, 102, 241, 0.45) 0%, transparent 40%),
+        radial-gradient(circle at 35% 62%, rgba(14, 165, 233, 0.4) 0%, transparent 40%),
+        linear-gradient(145deg, #020617 0%, #0f172a 50%, #09152b 100%);
+    }
+    .wp-sunset {
+      background:
+        radial-gradient(circle at 75% 25%, rgba(254, 215, 170, 0.85) 0%, rgba(251, 146, 60, 0.5) 28%, transparent 60%),
+        radial-gradient(circle at 20% 80%, rgba(192, 132, 252, 0.65) 0%, transparent 55%),
+        linear-gradient(135deg, #311042 0%, #7c2d6e 38%, #db4c6c 70%, #f59e6c 100%);
+    }
+    .wp-aurora {
+      background:
+        radial-gradient(ellipse at 25% 30%, rgba(52, 211, 153, 0.55) 0%, transparent 55%),
+        radial-gradient(ellipse at 75% 40%, rgba(56, 189, 248, 0.45) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 75%, rgba(139, 92, 246, 0.35) 0%, transparent 55%),
+        linear-gradient(180deg, #042f2e 0%, #082f49 55%, #090d16 100%);
+    }
+    .wp-minimal {
+      background:
+        radial-gradient(circle at 80% 15%, rgba(255,255,255,0.22) 0%, transparent 40%),
+        linear-gradient(135deg, #334155 0%, #1e293b 50%, #0f172a 100%);
+    }
+
+    /* Glassmorphism / Acrylic */
+    .acrylic {
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border: 1px solid var(--glass-border);
+    }
+
+    .win-frame {
+      background: var(--win-bg);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.14);
+      border-radius: 10px;
+      color: var(--win-text);
+      transition: box-shadow 0.15s ease, opacity 0.15s ease, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .win-frame.focused {
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(255,255,255,0.18);
+    }
+    .win-frame.minimized {
+      opacity: 0;
+      transform: scale(0.86) translateY(60px);
+      pointer-events: none;
+    }
+    .win-frame.maximized {
+      border-radius: 0 !important;
+      border-left: none;
+      border-right: none;
+      border-top: none;
+    }
+
+    /* Resize handles */
+    .resize-handle { position: absolute; z-index: 30; }
+    .resize-n { top: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+    .resize-s { bottom: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+    .resize-e { right: -3px; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+    .resize-w { left: -3px; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+    .resize-ne { top: -4px; right: -4px; width: 12px; height: 12px; cursor: nesw-resize; }
+    .resize-nw { top: -4px; left: -4px; width: 12px; height: 12px; cursor: nwse-resize; }
+    .resize-se { bottom: -4px; right: -4px; width: 12px; height: 12px; cursor: nwse-resize; }
+    .resize-sw { bottom: -4px; left: -4px; width: 12px; height: 12px; cursor: nesw-resize; }
+
+    /* Desktop icons */
+    .desktop-icon {
+      width: 82px;
+      padding: 8px 4px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: default;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .desktop-icon:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .desktop-icon.selected {
+      background: rgba(0, 120, 212, 0.28);
+      border-color: rgba(116, 185, 255, 0.55);
+    }
+    .desktop-icon span {
+      font-size: 11.5px;
+      line-height: 1.25;
+      text-align: center;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Taskbar */
+    .taskbar {
+      background: var(--taskbar-bg);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border-top: 1px solid var(--glass-border);
+    }
+    .tb-btn {
+      position: relative;
+      height: 40px;
+      min-width: 40px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s ease, transform 0.1s ease;
+    }
+    .tb-btn:hover { background: rgba(128, 128, 128, 0.16); }
+    .tb-btn:active { transform: scale(0.92); }
+    .tb-btn.active { background: rgba(128, 128, 128, 0.22); }
+    .tb-indicator {
+      position: absolute;
+      bottom: 2px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--win-subtle);
+      width: 6px;
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+    .tb-btn.focused .tb-indicator {
+      width: 18px;
+      background: var(--accent);
+    }
+
+    /* Animations */
+    @keyframes popUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pop-up { animation: popUp 0.18s cubic-bezier(0.2, 0.85, 0.25, 1) forwards; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .fade-in { animation: fadeIn 0.25s ease forwards; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .win-spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(128, 128, 128, 0.55); }
+
+    /* Accent utilities */
+    .accent-bg { background-color: var(--accent); }
+    .accent-text { color: var(--accent); }
+    .surface-bg { background-color: var(--win-surface); }
+    .subtle-text { color: var(--win-subtle); }
+    .win-border { border-color: var(--win-border); }
+
+    /* Range slider */
+    input[type="range"].win-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, 0.35);
+      outline: none;
+    }
+    input[type="range"].win-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="dark">
+  <!-- Brightness Overlay -->
+  <div id="brightness-overlay" class="fixed inset-0 bg-black pointer-events-none z-[9999]" style="opacity: 0;"></div>
+
+  <!-- Lock / Login Screen -->
+  <div id="lock-screen" class="fixed inset-0 z-[5000] wp-bloom-dark flex flex-col items-center justify-between py-16 px-6 text-white transition-all duration-500">
+    <div id="lock-clock-view" class="flex flex-col items-center mt-6 text-center cursor-pointer" onclick="showSignIn()">
+      <div id="lock-time" class="text-7xl sm:text-8xl font-semibold tracking-tight drop-shadow-lg">12:00</div>
+      <div id="lock-date" class="text-lg sm:text-xl font-medium opacity-90 mt-2 drop-shadow">Thursday, December 17</div>
+    </div>
+
+    <div id="lock-signin-view" class="hidden flex-col items-center gap-4 my-auto fade-in">
+      <div class="w-28 h-28 rounded-full bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center shadow-2xl border-2 border-white/30">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </div>
+      <div class="text-2xl font-semibold tracking-tight">Alex Rivera</div>
+      <button onclick="enterDesktop()" class="px-8 py-2.5 rounded-md bg-white/15 hover:bg-white/25 active:scale-95 backdrop-blur-md border border-white/25 text-sm font-medium transition shadow-lg">
+        Sign in
+      </button>
+    </div>
+
+    <div class="flex flex-col items-center gap-3">
+      <button id="lock-prompt" onclick="enterDesktop()" class="px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-xs font-medium tracking-wide transition">
+        Click anywhere to sign in
+      </button>
+    </div>
+  </div>
+
+  <!-- Power / Restart Overlay -->
+  <div id="power-overlay" class="fixed inset-0 z-[6000] bg-black hidden flex-col items-center justify-center gap-5 text-white">
+    <div class="win-spinner"></div>
+    <div id="power-status" class="text-lg font-light tracking-wide">Restarting...</div>
+  </div>
+
+  <!-- Desktop -->
+  <div id="desktop" class="fixed inset-0 wp-bloom-dark overflow-hidden" onclick="onDesktopClick(event)" oncontextmenu="onDesktopContextMenu(event)">
+    <!-- Desktop Icons Container -->
+    <div id="desktop-icons" class="absolute inset-0 bottom-12 overflow-hidden"></div>
+
+    <!-- Windows Container -->
+    <div id="windows-layer" class="absolute inset-0 bottom-12 pointer-events-none"></div>
+
+    <!-- Context Menu -->
+    <div id="context-menu" class="fixed hidden z-[3000] w-52 acrylic rounded-lg shadow-2xl py-1.5 text-sm pop-up">
+      <button onclick="ctxAction('refresh')" class="w-full px-3 py-1.5 flex items-center gap-3 hover:bg-white/15 transition text-left">
+        <span class="w-4 h-4 flex items-center justify-center opacity-80">↻</span> Refresh
+      </button>
+      <div class="my-1 border-t win-border"></div>
+      <button onclick="ctxAction('new-folder')" class="w-full px-3 py-1.5 flex items-center gap-3 hover:bg-white/15 transition text-left">
+        <span class="w-4 h-4 flex items-center justify-center opacity-80">📁</span> New folder
+      </button>
+      <button onclick="ctxAction('open-terminal')" class="w-full px-3 py-1.5 flex items-center gap-3 hover:bg-white/15 transition text-left">
+        <span class="w-4 h-4 flex items-center justify-center opacity-80">&gt;_</span> Open in Terminal
+      </button>
+      <div class="my-1 border-t win-border"></div>
+      <button onclick="ctxAction('next-wallpaper')" class="w-full px-3 py-1.5 flex items-center gap-3 hover:bg-white/15 transition text-left">
+        <span class="w-4 h-4 flex items-center justify-center opacity-80">🖼️</span> Next wallpaper
+      </button>
+      <button onclick="ctxAction('personalize')" class="w-full px-3 py-1.5 flex items-center gap-3 hover:bg-white/15 transition text-left">
+        <span class="w-4 h-4 flex items-center justify-center opacity-80">🎨</span> Personalize
+      </button>
+    </div>
+
+    <!-- Start Menu -->
+    <div id="start-menu" class="fixed hidden bottom-14 left-1/2 -translate-x-1/2 z-[2500] w-[94vw] max-w-[560px] h-[540px] max-h-[80vh] acrylic rounded-xl shadow-2xl flex flex-col overflow-hidden pop-up">
+      <!-- Search -->
+      <div class="p-5 pb-3">
+        <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-black/10 dark:bg-white/10 border win-border">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="opacity-70"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="start-search" type="text" placeholder="Search for apps, settings, and documents" class="w-full bg-transparent outline-none text-sm placeholder:opacity-60" oninput="renderStartApps()" />
+        </div>
+      </div>
+
+      <!-- Pinned Apps -->
+      <div class="flex-1 overflow-y-auto px-6 py-2">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold tracking-wide opacity-90">Pinned</span>
+          <span class="text-[11px] subtle-text">All apps ready</span>
+        </div>
+        <div id="start-apps-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
+
+        <!-- Recommended -->
+        <div class="mt-6 mb-2">
+          <span class="text-xs font-semibold tracking-wide opacity-90">Recommended</span>
+        </div>
+        <div id="start-recommended" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-6 py-3 bg-black/10 dark:bg-black/25 border-t win-border flex items-center justify-between">
+        <button onclick="openApp('settings'); toggleStartMenu(false);" class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-white/10 transition">
+          <div class="w-7 h-7 rounded-full bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center text-white text-xs font-bold">AR</div>
+          <span class="text-xs font-medium">Alex Rivera</span>
+        </button>
+        <div class="flex items-center gap-1 relative">
+          <button onclick="togglePowerMenu(event)" class="p-2 rounded-md hover:bg-white/10 transition" title="Power">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+          </button>
+          <div id="power-menu" class="hidden absolute bottom-10 right-0 w-36 acrylic rounded-lg shadow-xl py-1 text-xs z-50">
+            <button onclick="triggerPower('sleep')" class="w-full px-3 py-1.5 text-left hover:bg-white/15">Sleep</button>
+            <button onclick="triggerPower('restart')" class="w-full px-3 py-1.5 text-left hover:bg-white/15">Restart</button>
+            <button onclick="triggerPower('lock')" class="w-full px-3 py-1.5 text-left hover:bg-white/15">Lock</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Settings Popup (Volume/Brightness/Wi-Fi) -->
+    <div id="quick-settings" class="fixed hidden bottom-14 right-3 z-[2500] w-[320px] max-w-[92vw] acrylic rounded-xl shadow-2xl p-4 pop-up">
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <button onclick="this.classList.toggle('accent-bg'); this.classList.toggle('text-white')" class="accent-bg text-white rounded-lg p-2.5 flex flex-col items-center gap-1 text-[11px] font-medium border win-border transition">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+          Wi-Fi
+        </button>
+        <button onclick="this.classList.toggle('accent-bg'); this.classList.toggle('text-white')" class="accent-bg text-white rounded-lg p-2.5 flex flex-col items-center gap-1 text-[11px] font-medium border win-border transition">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+          Bluetooth
+        </button>
+        <button onclick="toggleTheme()" class="bg-black/10 dark:bg-white/10 rounded-lg p-2.5 flex flex-col items-center gap-1 text-[11px] font-medium border win-border transition hover:bg-white/20">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
+          Theme
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div class="flex items-center gap-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="opacity-80 shrink-0"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2"/></svg>
+          <input id="brightness-slider" type="range" min="30" max="100" value="100" class="win-slider w-full" oninput="setBrightness(this.value)" />
+          <span id="brightness-val" class="text-[11px] w-8 text-right opacity-80">100%</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="opacity-80 shrink-0"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <input id="volume-slider" type="range" min="0" max="100" value="75" class="win-slider w-full" oninput="document.getElementById('volume-val').textContent = this.value + '%'" />
+          <span id="volume-val" class="text-[11px] w-8 text-right opacity-80">75%</span>
+        </div>
+      </div>
+      <div class="mt-4 pt-3 border-t win-border flex items-center justify-between text-[11px] subtle-text">
+        <span>Battery: 88% (Plugged in)</span>
+        <button onclick="openApp('settings'); toggleQuickSettings(false);" class="hover:underline">All settings</button>
+      </div>
+    </div>
+
+    <!-- Taskbar -->
+    <div id="taskbar" class="fixed bottom-0 left-0 right-0 h-12 taskbar z-[2000] flex items-center justify-between px-2">
+      <!-- Left spacer / Widgets -->
+      <div class="hidden sm:flex items-center gap-2 pl-2 w-44">
+        <button onclick="openApp('settings')" class="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-white/10 transition text-[11px]">
+          <span>⛅</span>
+          <span class="font-medium">46°F</span>
+          <span class="subtle-text hidden md:inline">Clear</span>
+        </button>
+      </div>
+
+      <!-- Center Pinned & Running Apps -->
+      <div class="flex items-center gap-1 mx-auto">
+        <button id="tb-start" onclick="toggleStartMenu()" class="tb-btn" title="Start">
+          <svg width="20" height="20" viewBox="0 0 24 24">
+            <rect x="2" y="2" width="9.2" height="9.2" rx="1.2" fill="#00a4ef"/>
+            <rect x="12.8" y="2" width="9.2" height="9.2" rx="1.2" fill="#00a4ef"/>
+            <rect x="2" y="12.8" width="9.2" height="9.2" rx="1.2" fill="#00a4ef"/>
+            <rect x="12.8" y="12.8" width="9.2" height="9.2" rx="1.2" fill="#00a4ef"/>
+          </svg>
+        </button>
+        <button onclick="toggleStartMenu(true); setTimeout(() => document.getElementById('start-search').focus(), 50);" class="tb-btn" title="Search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <div id="taskbar-apps" class="flex items-center gap-1"></div>
+      </div>
+
+      <!-- Right System Tray -->
+      <div class="flex items-center justify-end gap-0.5 w-auto sm:w-44">
+        <button onclick="toggleQuickSettings()" class="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-white/15 transition" title="Quick settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <svg width="16" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="10" x2="23" y2="14"/><rect x="3" y="8" width="13" height="8" rx="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button onclick="toggleQuickSettings()" class="px-2 py-1 rounded-md hover:bg-white/15 transition text-right leading-tight">
+          <div id="tray-time" class="text-[11px] font-medium">12:00 PM</div>
+          <div id="tray-date" class="text-[10px] subtle-text">12/17/2026</div>
+        </button>
+        <button onclick="showDesktop()" class="w-2 h-8 ml-1 border-l win-border hover:bg-white/20 transition" title="Show desktop"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-16 right-4 z-[4000] hidden acrylic px-4 py-2.5 rounded-lg shadow-xl text-xs font-medium pop-up"></div>
+
+  <script>
+    /* =========================================================
+       1. SVG ICONS & APP REGISTRY
+    ========================================================= */
+    const ICONS = {
+      explorer: `<svg viewBox="0 0 48 48" class="w-full h-full"><path fill="#f5b942" d="M40 12H22l-4-4H8c-2.2 0-4 1.8-4 4v24c0 2.2 1.8 4 4 4h32c2.2 0 4-1.8 4-4V16c0-2.2-1.8-4-4-4z"/><path fill="#ffd666" d="M4 18h40v18c0 2.2-1.8 4-4 4H8c-2.2 0-4-1.8-4-4V18z"/><rect x="14" y="24" width="20" height="8" rx="2" fill="#0078d4"/></svg>`,
+      notepad: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="8" y="6" width="32" height="36" rx="4" fill="#38bdf8"/><rect x="12" y="14" width="24" height="3" rx="1.5" fill="#fff"/><rect x="12" y="22" width="24" height="3" rx="1.5" fill="#fff"/><rect x="12" y="30" width="16" height="3" rx="1.5" fill="#fff"/><rect x="12" y="4" width="4" height="6" rx="2" fill="#0284c7"/><rect x="22" y="4" width="4" height="6" rx="2" fill="#0284c7"/><rect x="32" y="4" width="4" height="6" rx="2" fill="#0284c7"/></svg>`,
+      calculator: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="8" y="4" width="32" height="40" rx="5" fill="#334155"/><rect x="13" y="9" width="22" height="9" rx="2" fill="#94a3b8"/><g fill="#e2e8f0"><rect x="13" y="22" width="6" height="5" rx="1"/><rect x="21" y="22" width="6" height="5" rx="1"/><rect x="29" y="22" width="6" height="5" rx="1"/><rect x="13" y="29" width="6" height="5" rx="1"/><rect x="21" y="29" width="6" height="5" rx="1"/><rect x="29" y="29" width="6" height="5" rx="1"/><rect x="13" y="36" width="14" height="5" rx="1"/></g><rect x="29" y="36" width="6" height="5" rx="1" fill="#38bdf8"/></svg>`,
+      terminal: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="4" y="8" width="40" height="32" rx="4" fill="#18181b"/><rect x="4" y="8" width="40" height="7" rx="2" fill="#3f3f46"/><path d="M12 22l7 5-7 5" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><line x1="22" y1="32" x2="32" y2="32" stroke="#e4e4e7" stroke-width="3" stroke-linecap="round"/></svg>`,
+      paint: `<svg viewBox="0 0 48 48" class="w-full h-full"><path fill="#f8fafc" d="M24 6C13.5 6 5 13.8 5 23.5c0 7.2 5.2 12.2 11.5 12.2h3.2c1.4 0 2.3 1.3 1.8 2.6-.5 1.4.5 3.7 3 3.7C35 42 43 33.8 43 23.5 43 13.8 34.5 6 24 6z"/><circle cx="15" cy="20" r="3" fill="#ef4444"/><circle cx="22" cy="14" r="3" fill="#eab308"/><circle cx="31" cy="16" r="3" fill="#22c55e"/><circle cx="34" cy="25" r="3" fill="#3b82f6"/></svg>`,
+      settings: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="16" fill="#64748b"/><circle cx="24" cy="24" r="11" fill="#94a3b8"/><circle cx="24" cy="24" r="5" fill="#1e293b"/></svg>`,
+      tictactoe: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="4" y="4" width="40" height="40" rx="8" fill="#6366f1"/><line x1="18" y1="10" x2="18" y2="38" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line x1="30" y1="10" x2="30" y2="38" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line x1="10" y1="18" x2="38" y2="18" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line x1="10" y1="30" x2="38" y2="30" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      store: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M14 14V11a10 10 0 0 1 20 0v3" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/><rect x="6" y="13" width="36" height="30" rx="5" fill="#1e293b"/><rect x="6" y="13" width="36" height="30" rx="5" fill="url(#storeGrad)" opacity="0.25"/><defs><linearGradient id="storeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs><rect x="15" y="21" width="8" height="8" rx="1.2" fill="#f25022"/><rect x="25" y="21" width="8" height="8" rx="1.2" fill="#7fba00"/><rect x="15" y="31" width="8" height="8" rx="1.2" fill="#00a4ef"/><rect x="25" y="31" width="8" height="8" rx="1.2" fill="#ffb900"/></svg>`,
+      platformer: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="4" y="4" width="40" height="40" rx="8" fill="#0ea5e9"/><rect x="8" y="34" width="32" height="6" rx="2" fill="#15803d"/><rect x="20" y="24" width="16" height="4" rx="1.5" fill="#f59e0b"/><circle cx="15" cy="27" r="5" fill="#ef4444"/><circle cx="16.8" cy="25.8" r="1.2" fill="#fff"/><circle cx="28" cy="18" r="3" fill="#fde047"/></svg>`,
+      snake: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="4" y="4" width="40" height="40" rx="8" fill="#064e3b"/><path d="M12 32h12v-10h12v-8" fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="36" cy="14" r="1.6" fill="#022c22"/><circle cx="14" cy="16" r="3.5" fill="#ef4444"/></svg>`,
+      flappy: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="4" y="4" width="40" height="40" rx="8" fill="#38bdf8"/><rect x="30" y="4" width="7" height="14" fill="#22c55e"/><rect x="30" y="30" width="7" height="14" fill="#22c55e"/><ellipse cx="19" cy="25" rx="8" ry="6.5" fill="#facc15"/><circle cx="22.5" cy="23" r="1.6" fill="#111"/><polygon points="26,25 31,26.5 26,28" fill="#f97316"/><ellipse cx="16" cy="26" rx="3.5" ry="2.2" fill="#fef08a"/></svg>`,
+      smiley: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="4" y="4" width="40" height="40" rx="8" fill="#fef3c7"/><circle cx="24" cy="24" r="15" fill="#facc15" stroke="#eab308" stroke-width="2"/><circle cx="18.5" cy="20" r="2.2" fill="#713f12"/><circle cx="29.5" cy="20" r="2.2" fill="#713f12"/><path d="M17 27.5c2 4 12 4 14 0" fill="none" stroke="#713f12" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+      folder: `<svg viewBox="0 0 48 48" class="w-full h-full"><path fill="#f5b942" d="M40 12H22l-4-4H8c-2.2 0-4 1.8-4 4v24c0 2.2 1.8 4 4 4h32c2.2 0 4-1.8 4-4V16c0-2.2-1.8-4-4-4z"/><path fill="#ffd666" d="M4 18h40v18c0 2.2-1.8 4-4 4H8c-2.2 0-4-1.8-4-4V18z"/></svg>`,
+      file: `<svg viewBox="0 0 48 48" class="w-full h-full"><path fill="#e2e8f0" d="M10 6h18l10 10v26a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path fill="#94a3b8" d="M28 6v10h10z"/><rect x="14" y="22" width="20" height="2.5" rx="1" fill="#64748b"/><rect x="14" y="28" width="20" height="2.5" rx="1" fill="#64748b"/><rect x="14" y="34" width="12" height="2.5" rx="1" fill="#64748b"/></svg>`,
+      image: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="6" y="8" width="36" height="32" rx="4" fill="#0ea5e9"/><circle cx="16" cy="18" r="4" fill="#fde047"/><path fill="#0369a1" d="M6 34l10-10 8 8 6-6 12 10v4H6z"/></svg>`
+    };
+
+    const APPS = [
+      { id: 'explorer', name: 'File Explorer', icon: ICONS.explorer, pinned: true, w: 760, h: 480 },
+      { id: 'store', name: 'App Store', icon: ICONS.store, pinned: true, w: 860, h: 560 },
+      { id: 'notepad', name: 'Notepad', icon: ICONS.notepad, pinned: true, w: 620, h: 440 },
+      { id: 'calculator', name: 'Calculator', icon: ICONS.calculator, pinned: true, w: 320, h: 460 },
+      { id: 'terminal', name: 'Terminal', icon: ICONS.terminal, pinned: true, w: 680, h: 420 },
+      { id: 'paint', name: 'Paint', icon: ICONS.paint, pinned: true, w: 740, h: 500 },
+      { id: 'settings', name: 'Settings', icon: ICONS.settings, pinned: true, w: 720, h: 490 },
+      { id: 'tictactoe', name: 'Tic-Tac-Toe', icon: ICONS.tictactoe, pinned: true, w: 340, h: 430 },
+    ];
+
+    const STORE_GAMES = [
+      {
+        id: 'platformer',
+        name: 'Platformer',
+        category: 'Arcade • Action',
+        rating: '4.9',
+        size: '4.2 MB',
+        desc: 'Jump across moving platforms, dodge patrolling hazards, collect coins, and reach the goal flag across 3 handcrafted levels.',
+        icon: ICONS.platformer,
+        banner: 'from-sky-500 via-blue-600 to-indigo-800',
+        w: 680,
+        h: 490,
+      },
+      {
+        id: 'snake',
+        name: 'Snake Game',
+        category: 'Classic • Retro',
+        rating: '4.8',
+        size: '1.8 MB',
+        desc: 'Smooth grid-based Snake with increasing speed, growing tail, food spawning, and persistent high score tracking.',
+        icon: ICONS.snake,
+        banner: 'from-emerald-600 via-green-700 to-teal-900',
+        w: 460,
+        h: 510,
+      },
+      {
+        id: 'flappy',
+        name: 'Flappy Bird',
+        category: 'Arcade • Endless',
+        rating: '4.7',
+        size: '2.1 MB',
+        desc: 'Tap Space, Up Arrow, or click to flap through endless pipe gaps with smooth gravity physics and high score saving.',
+        icon: ICONS.flappy,
+        banner: 'from-sky-400 via-cyan-500 to-blue-700',
+        w: 420,
+        h: 560,
+      },
+      {
+        id: 'smiley',
+        name: 'Smiley Clicker',
+        category: 'Casual • Idle',
+        rating: '4.9',
+        size: '2.5 MB',
+        desc: 'Click the bouncing smiley to spawn particle sparks, unlock upgrades for Smiles Per Second, and save your empire!',
+        icon: ICONS.smiley,
+        banner: 'from-amber-400 via-orange-500 to-pink-600',
+        w: 660,
+        h: 500,
+      },
+    ];
+
+    let installedApps = JSON.parse(localStorage.getItem('win11_installed_apps') || '[]');
+    function saveInstalledApps() {
+      localStorage.setItem('win11_installed_apps', JSON.stringify(installedApps));
+    }
+    function getAllAvailableApps() {
+      const installedGames = STORE_GAMES.filter(g => installedApps.includes(g.id)).map(g => ({
+        id: g.id, name: g.name, icon: g.icon, pinned: true, w: g.w, h: g.h, isGame: true
+      }));
+      return [...APPS, ...installedGames];
+    }
+    function findAppById(id) {
+      return getAllAvailableApps().find(a => a.id === id) || STORE_GAMES.find(g => g.id === id);
+    }
+
+    const WALLPAPERS = [
+      { id: 'wp-bloom-dark', name: 'Bloom Dark' },
+      { id: 'wp-bloom', name: 'Bloom Light' },
+      { id: 'wp-sunset', name: 'Sunset Glow' },
+      { id: 'wp-aurora', name: 'Aurora' },
+      { id: 'wp-minimal', name: 'Slate Minimal' },
+    ];
+
+    const ACCENTS = ['#0078d4', '#107c10', '#8764b8', '#e3008c', '#d13438', '#ca5010', '#008272'];
+
+    /* =========================================================
+       2. PERSISTENT MOCK FILESYSTEM & SETTINGS
+    ========================================================= */
+    const DEFAULT_FS = {
+      Desktop: [
+        { name: 'Welcome.txt', type: 'file', content: 'Welcome to Windows 11 Web Simulator!\n\nTips:\n• Drag desktop icons anywhere.\n• Right-click the desktop to create folders or change wallpapers.\n• Open Terminal and try "neofetch" or "help".\n• Edit this file in Notepad and save it!' },
+      ],
+      Documents: [
+        { name: 'Notes.txt', type: 'file', content: 'Project Ideas:\n1. Build a browser-based OS\n2. Add smooth glassmorphism\n3. Ship it in a single HTML file!' },
+        { name: 'Work', type: 'folder', children: [] },
+      ],
+      Pictures: [
+        { name: 'Bloom.png', type: 'image', bg: 'wp-bloom-dark' },
+        { name: 'Sunset.png', type: 'image', bg: 'wp-sunset' },
+        { name: 'Aurora.png', type: 'image', bg: 'wp-aurora' },
+      ],
+      Downloads: [
+        { name: 'README.txt', type: 'file', content: 'This mock filesystem is stored in your browser localStorage.' },
+      ],
+    };
+
+    let fsData = JSON.parse(localStorage.getItem('win11_fs') || 'null') || DEFAULT_FS;
+    let settings = JSON.parse(localStorage.getItem('win11_settings') || 'null') || {
+      theme: 'dark',
+      wallpaper: 'wp-bloom-dark',
+      accent: '#0078d4',
+    };
+
+    function saveFS() {
+      localStorage.setItem('win11_fs', JSON.stringify(fsData));
+    }
+    function saveSettings() {
+      localStorage.setItem('win11_settings', JSON.stringify(settings));
+    }
+
+    function applySettings() {
+      document.body.classList.toggle('dark', settings.theme === 'dark');
+      document.documentElement.style.setProperty('--accent', settings.accent);
+      const desktop = document.getElementById('desktop');
+      const lock = document.getElementById('lock-screen');
+      WALLPAPERS.forEach(w => {
+        desktop.classList.remove(w.id);
+        lock.classList.remove(w.id);
+      });
+      desktop.classList.add(settings.wallpaper);
+      lock.classList.add(settings.wallpaper);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    /* =========================================================
+       3. CLOCK & LOCK SCREEN
+    ========================================================= */
+    function updateClock() {
+      const now = new Date();
+      const time24 = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      const time12 = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+      const dateShort = now.toLocaleDateString([], { month: 'numeric', day: 'numeric', year: 'numeric' });
+      const dateLong = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+      document.getElementById('tray-time').textContent = time12;
+      document.getElementById('tray-date').textContent = dateShort;
+      document.getElementById('lock-time').textContent = time24;
+      document.getElementById('lock-date').textContent = dateLong;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function showSignIn() {
+      document.getElementById('lock-clock-view').classList.add('hidden');
+      document.getElementById('lock-signin-view').classList.remove('hidden');
+      document.getElementById('lock-signin-view').classList.add('flex');
+      document.getElementById('lock-prompt').classList.add('hidden');
+    }
+
+    function enterDesktop() {
+      const lock = document.getElementById('lock-screen');
+      lock.style.opacity = '0';
+      lock.style.transform = 'scale(1.04)';
+      setTimeout(() => {
+        lock.classList.add('hidden');
+        lock.style.opacity = '';
+        lock.style.transform = '';
+      }, 450);
+    }
+
+    function lockDesktop() {
+      const lock = document.getElementById('lock-screen');
+      document.getElementById('lock-clock-view').classList.remove('hidden');
+      document.getElementById('lock-signin-view').classList.add('hidden');
+      document.getElementById('lock-signin-view').classList.remove('flex');
+      document.getElementById('lock-prompt').classList.remove('hidden');
+      lock.classList.remove('hidden');
+    }
+
+    /* =========================================================
+       4. DESKTOP ICONS (DRAGGABLE + DOUBLE-CLICK)
+    ========================================================= */
+    let desktopPositions = JSON.parse(localStorage.getItem('win11_icons') || 'null') || {};
+
+    function getDesktopItems() {
+      const appItems = getAllAvailableApps().map(a => ({ id: 'app:' + a.id, name: a.name, icon: a.icon, action: () => openApp(a.id) }));
+      const fsItems = (fsData.Desktop || []).map(item => ({
+        id: 'fs:' + item.name,
+        name: item.name,
+        icon: item.type === 'folder' ? ICONS.folder : (item.type === 'image' ? ICONS.image : ICONS.file),
+        action: () => {
+          if (item.type === 'folder') openApp('explorer', { folder: 'Desktop' });
+          else if (item.type === 'file') openApp('notepad', { fileName: item.name, folder: 'Desktop', content: item.content });
+        }
+      }));
+      return [...appItems, ...fsItems];
+    }
+
+    function renderDesktopIcons() {
+      const container = document.getElementById('desktop-icons');
+      container.innerHTML = '';
+      const items = getDesktopItems();
+      const colH = Math.max(window.innerHeight - 60, 300);
+      const cellW = 92;
+      const cellH = 92;
+      const maxRows = Math.max(1, Math.floor(colH / cellH));
+
+      items.forEach((item, idx) => {
+        if (!desktopPositions[item.id]) {
+          const col = Math.floor(idx / maxRows);
+          const row = idx % maxRows;
+          desktopPositions[item.id] = { x: 14 + col * cellW, y: 14 + row * cellH };
+        }
+        const pos = desktopPositions[item.id];
+        const el = document.createElement('div');
+        el.className = 'desktop-icon absolute';
+        el.style.left = pos.x + 'px';
+        el.style.top = pos.y + 'px';
+        el.innerHTML = `<div class="w-10 h-10 drop-shadow-md pointer-events-none">${item.icon}</div><span>${item.name}</span>`;
+
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
+          el.classList.add('selected');
+        });
+        el.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          item.action();
+        });
+
+        // Dragging
+        let startX, startY, origX, origY, dragging = false;
+        el.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          dragging = true;
+          startX = e.clientX;
+          startY = e.clientY;
+          origX = pos.x;
+          origY = pos.y;
+          const onMove = (me) => {
+            if (!dragging) return;
+            const nx = Math.max(4, Math.min(window.innerWidth - 86, origX + me.clientX - startX));
+            const ny = Math.max(4, Math.min(window.innerHeight - 134, origY + me.clientY - startY));
+            pos.x = nx;
+            pos.y = ny;
+            el.style.left = nx + 'px';
+            el.style.top = ny + 'px';
+          };
+          const onUp = () => {
+            dragging = false;
+            localStorage.setItem('win11_icons', JSON.stringify(desktopPositions));
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+          };
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+
+        container.appendChild(el);
+      });
+    }
+
+    function onDesktopClick(e) {
+      if (e.target.id === 'desktop' || e.target.id === 'desktop-icons') {
+        document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
+        closePopups();
+      }
+    }
+
+    /* =========================================================
+       5. CONTEXT MENU
+    ========================================================= */
+    function onDesktopContextMenu(e) {
+      if (e.target.closest('.win-frame') || e.target.closest('#taskbar') || e.target.closest('#start-menu')) return;
+      e.preventDefault();
+      closePopups();
+      const menu = document.getElementById('context-menu');
+      menu.classList.remove('hidden');
+      const x = Math.min(e.clientX, window.innerWidth - 215);
+      const y = Math.min(e.clientY, window.innerHeight - 230);
+      menu.style.left = x + 'px';
+      menu.style.top = y + 'px';
+    }
+
+    function ctxAction(action) {
+      closePopups();
+      if (action === 'refresh') {
+        renderDesktopIcons();
+        showToast('Desktop refreshed');
+      } else if (action === 'new-folder') {
+        let count = 1;
+        let name = 'New Folder';
+        while (fsData.Desktop.some(i => i.name === name)) {
+          count++;
+          name = `New Folder (${count})`;
+        }
+        fsData.Desktop.push({ name, type: 'folder', children: [] });
+        saveFS();
+        renderDesktopIcons();
+        showToast(`Created "${name}"`);
+      } else if (action === 'open-terminal') {
+        openApp('terminal');
+      } else if (action === 'next-wallpaper') {
+        const idx = WALLPAPERS.findIndex(w => w.id === settings.wallpaper);
+        settings.wallpaper = WALLPAPERS[(idx + 1) % WALLPAPERS.length].id;
+        saveSettings();
+        applySettings();
+        showToast(`Wallpaper: ${WALLPAPERS[(idx + 1) % WALLPAPERS.length].name}`);
+      } else if (action === 'personalize') {
+        openApp('settings');
+      }
+    }
+
+    /* =========================================================
+       6. START MENU, QUICK SETTINGS & POWER
+    ========================================================= */
+    function closePopups() {
+      document.getElementById('start-menu').classList.add('hidden');
+      document.getElementById('quick-settings').classList.add('hidden');
+      document.getElementById('context-menu').classList.add('hidden');
+      document.getElementById('power-menu').classList.add('hidden');
+      document.getElementById('tb-start').classList.remove('active');
+    }
+
+    function toggleStartMenu(forceState) {
+      const sm = document.getElementById('start-menu');
+      const open = forceState !== undefined ? forceState : sm.classList.contains('hidden');
+      closePopups();
+      if (open) {
+        sm.classList.remove('hidden');
+        document.getElementById('tb-start').classList.add('active');
+        renderStartApps();
+      }
+    }
+
+    function toggleQuickSettings(forceState) {
+      const qs = document.getElementById('quick-settings');
+      const open = forceState !== undefined ? forceState : qs.classList.contains('hidden');
+      closePopups();
+      if (open) qs.classList.remove('hidden');
+    }
+
+    function togglePowerMenu(e) {
+      e.stopPropagation();
+      document.getElementById('power-menu').classList.toggle('hidden');
+    }
+
+    function triggerPower(type) {
+      closePopups();
+      if (type === 'lock') {
+        lockDesktop();
+        return;
+      }
+      const ov = document.getElementById('power-overlay');
+      const st = document.getElementById('power-status');
+      st.textContent = type === 'sleep' ? 'Sleeping...' : 'Restarting...';
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+      setTimeout(() => {
+        ov.classList.add('hidden');
+        ov.classList.remove('flex');
+        if (type === 'restart') {
+          windows.forEach(w => w.el.remove());
+          windows = [];
+          renderTaskbar();
+        }
+        lockDesktop();
+      }, 1800);
+    }
+
+    function setBrightness(val) {
+      document.getElementById('brightness-val').textContent = val + '%';
+      const opacity = (100 - val) / 100 * 0.75;
+      document.getElementById('brightness-overlay').style.opacity = opacity;
+    }
+
+    function toggleTheme() {
+      settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+      saveSettings();
+      applySettings();
+    }
+
+    function renderStartApps() {
+      const q = (document.getElementById('start-search').value || '').toLowerCase();
+      const grid = document.getElementById('start-apps-grid');
+      const rec = document.getElementById('start-recommended');
+      const filtered = getAllAvailableApps().filter(a => a.name.toLowerCase().includes(q));
+      grid.innerHTML = filtered.map(a => `
+        <button onclick="openApp('${a.id}'); toggleStartMenu(false);" class="flex flex-col items-center gap-1.5 p-2.5 rounded-lg hover:bg-white/15 transition">
+          <div class="w-8 h-8">${a.icon}</div>
+          <span class="text-[11px] text-center leading-tight">${a.name}</span>
+        </button>
+      `).join('');
+
+      const files = (fsData.Desktop || []).slice(0, 4);
+      rec.innerHTML = files.map(f => `
+        <button onclick="openApp('notepad', { fileName: '${f.name}', folder: 'Desktop', content: '${(f.content || '').replace(/'/g, "\\'").replace(/\n/g, '\\n')}' }); toggleStartMenu(false);" class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/15 transition text-left">
+          <div class="w-7 h-7 shrink-0">${f.type === 'folder' ? ICONS.folder : ICONS.file}</div>
+          <div class="min-w-0">
+            <div class="text-xs font-medium truncate">${f.name}</div>
+            <div class="text-[10px] subtle-text">Desktop</div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    /* =========================================================
+       7. WINDOW MANAGER
+    ========================================================= */
+    let windows = [];
+    let zCounter = 100;
+    let winIdCounter = 1;
+
+    function openApp(appId, opts = {}) {
+      closePopups();
+      const app = findAppById(appId);
+      if (!app) return;
+
+      const id = 'win-' + (winIdCounter++);
+      const offset = (windows.length % 7) * 26;
+      const w = Math.min(app.w, window.innerWidth - 20);
+      const h = Math.min(app.h, window.innerHeight - 68);
+      const x = Math.max(10, Math.min(window.innerWidth - w - 10, (window.innerWidth - w) / 2 + offset - 40));
+      const y = Math.max(10, Math.min(window.innerHeight - h - 58, (window.innerHeight - h) / 2 + offset - 30));
+
+      const el = document.createElement('div');
+      el.className = 'win-frame absolute flex flex-col overflow-hidden pointer-events-auto pop-up';
+      el.id = id;
+      el.style.width = w + 'px';
+      el.style.height = h + 'px';
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.style.zIndex = ++zCounter;
+
+      el.innerHTML = `
+        <div class="win-titlebar h-9 shrink-0 flex items-center justify-between pl-3 select-none cursor-default">
+          <div class="flex items-center gap-2 min-w-0 pointer-events-none">
+            <div class="w-4 h-4 shrink-0">${app.icon}</div>
+            <span class="win-title text-xs font-medium truncate">${opts.title || app.name}</span>
+          </div>
+          <div class="flex items-center h-full">
+            <button class="w-11 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition" onclick="minimizeWindow('${id}')" title="Minimize">
+              <svg width="10" height="10" viewBox="0 0 10 10"><line x1="1" y1="5" x2="9" y2="5" stroke="currentColor" stroke-width="1.2"/></svg>
+            </button>
+            <button class="w-11 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition" onclick="maximizeWindow('${id}')" title="Maximize">
+              <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+            </button>
+            <button class="w-11 h-full flex items-center justify-center hover:bg-red-600 hover:text-white transition" onclick="closeWindow('${id}')" title="Close">
+              <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.2"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="win-body flex-1 overflow-hidden flex flex-col relative"></div>
+        <div class="resize-handle resize-n" data-dir="n"></div>
+        <div class="resize-handle resize-s" data-dir="s"></div>
+        <div class="resize-handle resize-e" data-dir="e"></div>
+        <div class="resize-handle resize-w" data-dir="w"></div>
+        <div class="resize-handle resize-ne" data-dir="ne"></div>
+        <div class="resize-handle resize-nw" data-dir="nw"></div>
+        <div class="resize-handle resize-se" data-dir="se"></div>
+        <div class="resize-handle resize-sw" data-dir="sw"></div>
+      `;
+
+      document.getElementById('windows-layer').appendChild(el);
+
+      const winObj = { id, appId, el, minimized: false, maximized: false, prevRect: null, cleanup: null };
+      windows.push(winObj);
+
+      el.addEventListener('mousedown', () => focusWindow(id));
+
+      // Drag titlebar
+      const tb = el.querySelector('.win-titlebar');
+      tb.addEventListener('dblclick', (e) => {
+        if (e.target.closest('button')) return;
+        maximizeWindow(id);
+      });
+      tb.addEventListener('mousedown', (e) => {
+        if (e.target.closest('button') || winObj.maximized) return;
+        focusWindow(id);
+        const startX = e.clientX, startY = e.clientY;
+        const rect = el.getBoundingClientRect();
+        const onMove = (me) => {
+          el.style.left = Math.max(-rect.width + 100, Math.min(window.innerWidth - 60, rect.left + me.clientX - startX)) + 'px';
+          el.style.top = Math.max(0, Math.min(window.innerHeight - 80, rect.top + me.clientY - startY)) + 'px';
+        };
+        const onUp = () => {
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      });
+
+      // Resizing
+      el.querySelectorAll('.resize-handle').forEach(h => {
+        h.addEventListener('mousedown', (e) => {
+          if (winObj.maximized) return;
+          e.stopPropagation();
+          focusWindow(id);
+          const dir = h.dataset.dir;
+          const startX = e.clientX, startY = e.clientY;
+          const r = el.getBoundingClientRect();
+          const onMove = (me) => {
+            const dx = me.clientX - startX;
+            const dy = me.clientY - startY;
+            let nl = r.left, nt = r.top, nw = r.width, nh = r.height;
+            if (dir.includes('e')) nw = Math.max(260, r.width + dx);
+            if (dir.includes('s')) nh = Math.max(180, r.height + dy);
+            if (dir.includes('w')) { nw = Math.max(260, r.width - dx); nl = r.right - nw; }
+            if (dir.includes('n')) { nh = Math.max(180, r.height - dy); nt = r.bottom - nh; }
+            el.style.left = nl + 'px';
+            el.style.top = nt + 'px';
+            el.style.width = nw + 'px';
+            el.style.height = nh + 'px';
+          };
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+          };
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+      });
+
+      // Mount app content
+      const body = el.querySelector('.win-body');
+      mountApp(appId, body, winObj, opts);
+
+      focusWindow(id);
+      renderTaskbar();
+    }
+
+    function focusWindow(id) {
+      windows.forEach(w => w.el.classList.remove('focused'));
+      const win = windows.find(w => w.id === id);
+      if (win) {
+        win.minimized = false;
+        win.el.classList.remove('minimized');
+        win.el.classList.add('focused');
+        win.el.style.zIndex = ++zCounter;
+      }
+      renderTaskbar();
+    }
+
+    function minimizeWindow(id) {
+      const win = windows.find(w => w.id === id);
+      if (!win) return;
+      win.minimized = true;
+      win.el.classList.add('minimized');
+      win.el.classList.remove('focused');
+      renderTaskbar();
+    }
+
+    function maximizeWindow(id) {
+      const win = windows.find(w => w.id === id);
+      if (!win) return;
+      if (!win.maximized) {
+        win.prevRect = {
+          left: win.el.style.left, top: win.el.style.top,
+          width: win.el.style.width, height: win.el.style.height
+        };
+        win.el.style.left = '0px';
+        win.el.style.top = '0px';
+        win.el.style.width = '100%';
+        win.el.style.height = '100%';
+        win.el.classList.add('maximized');
+        win.maximized = true;
+      } else {
+        Object.assign(win.el.style, win.prevRect);
+        win.el.classList.remove('maximized');
+        win.maximized = false;
+      }
+    }
+
+    function closeWindow(id) {
+      const idx = windows.findIndex(w => w.id === id);
+      if (idx === -1) return;
+      if (typeof windows[idx].cleanup === 'function') windows[idx].cleanup();
+      windows[idx].el.remove();
+      windows.splice(idx, 1);
+      renderTaskbar();
+    }
+
+    function isWindowActive(winObj) {
+      return !winObj.minimized && winObj.el.classList.contains('focused');
+    }
+
+    function showDesktop() {
+      const anyVisible = windows.some(w => !w.minimized);
+      windows.forEach(w => {
+        if (anyVisible) minimizeWindow(w.id);
+        else focusWindow(w.id);
+      });
+    }
+
+    function renderTaskbar() {
+      const container = document.getElementById('taskbar-apps');
+      const barApps = [...APPS];
+      windows.forEach(w => {
+        if (!barApps.some(a => a.id === w.appId)) {
+          const found = findAppById(w.appId);
+          if (found) barApps.push(found);
+        }
+      });
+      container.innerHTML = barApps.map(app => {
+        const openWins = windows.filter(w => w.appId === app.id);
+        const isOpen = openWins.length > 0;
+        const isFocused = openWins.some(w => w.el.classList.contains('focused') && !w.minimized);
+        return `
+          <button onclick="onTaskbarAppClick('${app.id}')" class="tb-btn ${isFocused ? 'focused active' : ''}" title="${app.name}">
+            <div class="w-6 h-6">${app.icon}</div>
+            ${isOpen ? '<span class="tb-indicator"></span>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function onTaskbarAppClick(appId) {
+      const openWins = windows.filter(w => w.appId === appId);
+      if (openWins.length === 0) {
+        openApp(appId);
+        return;
+      }
+      const topWin = openWins[openWins.length - 1];
+      if (topWin.el.classList.contains('focused') && !topWin.minimized) {
+        minimizeWindow(topWin.id);
+      } else {
+        focusWindow(topWin.id);
+      }
+    }
+
+    /* =========================================================
+       8. BUILT-IN APPS
+    ========================================================= */
+    function mountApp(appId, body, winObj, opts) {
+      if (appId === 'explorer') mountExplorer(body, opts);
+      else if (appId === 'store') mountStore(body, winObj);
+      else if (appId === 'notepad') mountNotepad(body, opts);
+      else if (appId === 'calculator') mountCalculator(body);
+      else if (appId === 'terminal') mountTerminal(body);
+      else if (appId === 'paint') mountPaint(body);
+      else if (appId === 'settings') mountSettings(body);
+      else if (appId === 'tictactoe') mountTicTacToe(body);
+      else if (appId === 'platformer') mountPlatformer(body, winObj);
+      else if (appId === 'snake') mountSnake(body, winObj);
+      else if (appId === 'flappy') mountFlappy(body, winObj);
+      else if (appId === 'smiley') mountSmileyClicker(body, winObj);
+    }
+
+    // --- APP STORE (MICROSOFT STORE) ---
+    function mountStore(body) {
+      let activeTab = 'home';
+      let searchQ = '';
+      const installingMap = {}; // gameId -> progress 0..100
+
+      const startInstall = (gameId) => {
+        if (installingMap[gameId] !== undefined || installedApps.includes(gameId)) return;
+        installingMap[gameId] = 0;
+        render();
+        const timer = setInterval(() => {
+          installingMap[gameId] = Math.min(100, installingMap[gameId] + Math.floor(Math.random() * 18 + 12));
+          if (installingMap[gameId] >= 100) {
+            clearInterval(timer);
+            delete installingMap[gameId];
+            if (!installedApps.includes(gameId)) {
+              installedApps.push(gameId);
+              saveInstalledApps();
+              renderDesktopIcons();
+              renderStartApps();
+              renderTaskbar();
+            }
+            const g = STORE_GAMES.find(x => x.id === gameId);
+            showToast(`${g ? g.name : 'App'} installed! Added to Desktop & Start Menu.`);
+          }
+          render();
+        }, 180);
+      };
+
+      const uninstallApp = (gameId) => {
+        installedApps = installedApps.filter(id => id !== gameId);
+        saveInstalledApps();
+        delete desktopPositions['app:' + gameId];
+        localStorage.setItem('win11_icons', JSON.stringify(desktopPositions));
+        renderDesktopIcons();
+        renderStartApps();
+        renderTaskbar();
+        const g = STORE_GAMES.find(x => x.id === gameId);
+        showToast(`${g ? g.name : 'App'} uninstalled.`);
+        render();
+      };
+
+      const render = () => {
+        let list = STORE_GAMES;
+        if (activeTab === 'installed') list = STORE_GAMES.filter(g => installedApps.includes(g.id));
+        if (searchQ.trim()) {
+          const q = searchQ.toLowerCase();
+          list = list.filter(g => g.name.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q) || g.category.toLowerCase().includes(q));
+        }
+
+        body.innerHTML = `
+          <div class="flex h-full text-xs overflow-hidden">
+            <!-- Sidebar -->
+            <div class="w-16 sm:w-40 shrink-0 border-r win-border surface-bg p-2 flex flex-col gap-1">
+              ${[
+                { id: 'home', label: 'Home', icon: '🏠' },
+                { id: 'games', label: 'Games', icon: '🎮' },
+                { id: 'installed', label: 'Installed', icon: '📦' },
+              ].map(t => `
+                <button data-tab="${t.id}" class="store-tab flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition ${activeTab === t.id ? 'accent-bg text-white font-medium' : 'hover:bg-black/10 dark:hover:bg-white/10'}">
+                  <span class="text-sm">${t.icon}</span>
+                  <span class="hidden sm:inline">${t.label}</span>
+                </button>
+              `).join('')}
+              <div class="mt-auto p-2 hidden sm:block text-[10px] subtle-text">
+                ${installedApps.length} / ${STORE_GAMES.length} games installed
+              </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="flex-1 flex flex-col overflow-hidden">
+              <!-- Top Search -->
+              <div class="px-4 py-3 border-b win-border flex items-center gap-3">
+                <div class="flex-1 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/10 border win-border">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="opacity-60"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <input id="store-search" type="text" value="${searchQ}" placeholder="Search games..." class="w-full bg-transparent outline-none text-xs" />
+                </div>
+              </div>
+
+              <div class="flex-1 overflow-y-auto p-4 space-y-5">
+                ${activeTab === 'home' && !searchQ ? `
+                  <div class="rounded-xl p-5 bg-gradient-to-r from-indigo-600 via-sky-600 to-cyan-500 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <span class="inline-block px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-semibold tracking-wider uppercase mb-2">Featured Collection</span>
+                      <h2 class="text-xl font-bold tracking-tight">Arcade Games Pack</h2>
+                      <p class="text-xs opacity-90 mt-1 max-w-md">Install and play Platformer, Snake, Flappy Bird, and Smiley Clicker right on your desktop.</p>
+                    </div>
+                    <button id="store-hero-btn" class="px-5 py-2 rounded-lg bg-white text-slate-900 font-semibold text-xs hover:bg-slate-100 transition shrink-0">Browse Games</button>
+                  </div>
+                ` : ''}
+
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-semibold">${activeTab === 'installed' ? 'Installed Games' : (activeTab === 'games' ? 'All Games' : 'Top Free Games')}</h3>
+                    <span class="text-[11px] subtle-text">${list.length} item${list.length === 1 ? '' : 's'}</span>
+                  </div>
+
+                  ${list.length === 0 ? `
+                    <div class="text-center py-14 subtle-text">
+                      <div class="text-3xl mb-2">🛒</div>
+                      <div>${activeTab === 'installed' ? 'No games installed yet. Head to Games to install one!' : 'No matching games found.'}</div>
+                    </div>
+                  ` : `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      ${list.map(g => {
+                        const isInst = installedApps.includes(g.id);
+                        const prog = installingMap[g.id];
+                        return `
+                          <div class="rounded-xl surface-bg border win-border p-3.5 flex flex-col gap-3 hover:shadow-md transition">
+                            <div class="flex items-start gap-3">
+                              <div class="w-14 h-14 rounded-xl overflow-hidden shrink-0 shadow">${g.icon}</div>
+                              <div class="flex-1 min-w-0">
+                                <div class="font-semibold text-sm truncate">${g.name}</div>
+                                <div class="text-[11px] subtle-text">${g.category}</div>
+                                <div class="flex items-center gap-2 mt-1 text-[11px]">
+                                  <span class="text-amber-400">★ ${g.rating}</span>
+                                  <span class="subtle-text">• ${g.size}</span>
+                                </div>
+                              </div>
+                            </div>
+                            <p class="text-[11.5px] subtle-text leading-relaxed flex-1">${g.desc}</p>
+                            <div class="flex items-center gap-2 pt-1">
+                              ${prog !== undefined ? `
+                                <div class="flex-1">
+                                  <div class="flex justify-between text-[10px] mb-1"><span>Installing...</span><span>${prog}%</span></div>
+                                  <div class="w-full h-1.5 rounded-full bg-black/15 dark:bg-white/15 overflow-hidden">
+                                    <div class="h-full accent-bg transition-all duration-150" style="width:${prog}%"></div>
+                                  </div>
+                                </div>
+                              ` : isInst ? `
+                                <button data-open="${g.id}" class="store-open flex-1 py-1.5 rounded-md accent-bg text-white font-medium hover:opacity-90 transition">Open</button>
+                                <button data-uninst="${g.id}" class="store-uninst px-3 py-1.5 rounded-md border win-border hover:bg-red-500 hover:text-white transition">Uninstall</button>
+                              ` : `
+                                <button data-inst="${g.id}" class="store-inst w-full py-1.5 rounded-md accent-bg text-white font-medium hover:opacity-90 transition">Install</button>
+                              `}
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  `}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        body.querySelectorAll('.store-tab').forEach(b => {
+          b.onclick = () => { activeTab = b.dataset.tab; render(); };
+        });
+        const heroBtn = body.querySelector('#store-hero-btn');
+        if (heroBtn) heroBtn.onclick = () => { activeTab = 'games'; render(); };
+        const sInput = body.querySelector('#store-search');
+        sInput.oninput = (e) => {
+          searchQ = e.target.value;
+          const caret = e.target.selectionStart;
+          render();
+          const ni = body.querySelector('#store-search');
+          if (ni) { ni.focus(); ni.setSelectionRange(caret, caret); }
+        };
+        body.querySelectorAll('.store-inst').forEach(b => { b.onclick = () => startInstall(b.dataset.inst); });
+        body.querySelectorAll('.store-open').forEach(b => { b.onclick = () => openApp(b.dataset.open); });
+        body.querySelectorAll('.store-uninst').forEach(b => { b.onclick = () => uninstallApp(b.dataset.uninst); });
+      };
+      render();
+    }
+
+    // --- GAME 1: PLATFORMER (3 Levels) ---
+    function mountPlatformer(body, winObj) {
+      body.innerHTML = `
+        <div class="flex flex-col h-full bg-slate-900 text-white select-none">
+          <div class="flex items-center justify-between px-3 py-2 bg-slate-800/90 border-b border-white/10 text-xs">
+            <div class="flex items-center gap-4">
+              <span>Level: <b id="pl-lvl">1/3</b></span>
+              <span>Score: <b id="pl-score">0</b></span>
+              <span>Lives: <b id="pl-lives">3</b></span>
+            </div>
+            <button id="pl-restart" class="px-3 py-1 rounded accent-bg hover:opacity-90 font-medium">Restart</button>
+          </div>
+          <div class="relative flex-1 overflow-hidden">
+            <canvas id="pl-canvas" class="w-full h-full block"></canvas>
+            <div id="pl-overlay" class="hidden absolute inset-0 bg-black/65 backdrop-blur-sm flex-col items-center justify-center gap-3 text-center">
+              <div id="pl-ov-title" class="text-2xl font-bold">Game Over</div>
+              <div id="pl-ov-sub" class="text-sm opacity-85"></div>
+              <button id="pl-ov-btn" class="px-5 py-2 rounded-md accent-bg text-sm font-medium">Play Again</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between px-3 py-1.5 bg-slate-800/90 border-t border-white/10 text-[11px]">
+            <span class="opacity-70">Move: A/D or ←/→ • Jump: W / ↑ / Space</span>
+            <div class="flex items-center gap-1.5 sm:hidden">
+              <button id="pl-left" class="px-3 py-1 rounded bg-white/15">◀</button>
+              <button id="pl-right" class="px-3 py-1 rounded bg-white/15">▶</button>
+              <button id="pl-jump" class="px-3 py-1 rounded accent-bg">▲</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const canvas = body.querySelector('#pl-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = 640, H = 360;
+      canvas.width = W; canvas.height = H;
+
+      const LEVELS = [
+        {
+          platforms: [{x:0,y:320,w:640,h:40},{x:120,y:250,w:110,h:14},{x:280,y:200,w:120,h:14},{x:460,y:150,w:120,h:14}],
+          coins: [{x:175,y:225},{x:340,y:175},{x:515,y:125},{x:320,y:295}],
+          enemies: [{x:240,y:300,minX:180,maxX:420,vx:1.8}],
+          flag: {x:540,y:90}
+        },
+        {
+          platforms: [{x:0,y:320,w:180,h:40},{x:230,y:270,w:110,h:14},{x:390,y:220,w:100,h:14},{x:240,y:150,w:120,h:14},{x:460,y:120,w:140,h:14}],
+          coins: [{x:285,y:245},{x:440,y:195},{x:300,y:125},{x:520,y:95}],
+          enemies: [{x:250,y:130,minX:245,maxX:340,vx:1.9},{x:470,y:100,minX:465,maxX:575,vx:1.7}],
+          flag: {x:565,y:60}
+        },
+        {
+          platforms: [{x:0,y:320,w:140,h:40},{x:180,y:265,w:90,h:14},{x:310,y:215,w:90,h:14},{x:450,y:260,w:110,h:14},{x:490,y:170,w:110,h:14},{x:260,y:115,w:160,h:14}],
+          coins: [{x:225,y:240},{x:355,y:190},{x:505,y:235},{x:545,y:145},{x:340,y:90}],
+          enemies: [{x:460,y:240,minX:452,maxX:540,vx:2.1},{x:280,y:95,minX:265,maxX:400,vx:2.4}],
+          flag: {x:285,y:55}
+        }
+      ];
+
+      let lvlIdx = 0, score = 0, lives = 3, gameOver = false;
+      let player, platforms, coins, enemies, flag;
+      const keys = {};
+
+      const loadLevel = (idx) => {
+        lvlIdx = idx;
+        const src = LEVELS[lvlIdx];
+        platforms = src.platforms.map(p => ({...p}));
+        coins = src.coins.map(c => ({...c, got: false}));
+        enemies = src.enemies.map(e => ({...e}));
+        flag = {...src.flag};
+        player = { x: 40, y: 260, w: 24, h: 28, vx: 0, vy: 0, grounded: false };
+        body.querySelector('#pl-lvl').textContent = `${lvlIdx + 1}/${LEVELS.length}`;
+      };
+
+      const resetAll = () => {
+        score = 0; lives = 3; gameOver = false;
+        body.querySelector('#pl-score').textContent = score;
+        body.querySelector('#pl-lives').textContent = lives;
+        body.querySelector('#pl-overlay').classList.add('hidden');
+        body.querySelector('#pl-overlay').classList.remove('flex');
+        loadLevel(0);
+      };
+
+      const showOv = (title, sub) => {
+        gameOver = true;
+        body.querySelector('#pl-ov-title').textContent = title;
+        body.querySelector('#pl-ov-sub').textContent = sub;
+        body.querySelector('#pl-overlay').classList.remove('hidden');
+        body.querySelector('#pl-overlay').classList.add('flex');
+      };
+
+      const onKeyDown = (e) => {
+        if (!isWindowActive(winObj)) return;
+        keys[e.code] = true;
+        if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+      };
+      const onKeyUp = (e) => { keys[e.code] = false; };
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+
+      const bindTouch = (sel, code) => {
+        const el = body.querySelector(sel);
+        if (!el) return;
+        el.onmousedown = el.ontouchstart = (e) => { e.preventDefault(); keys[code] = true; };
+        el.onmouseup = el.ontouchend = () => { keys[code] = false; };
+      };
+      bindTouch('#pl-left', 'ArrowLeft');
+      bindTouch('#pl-right', 'ArrowRight');
+      bindTouch('#pl-jump', 'Space');
+
+      body.querySelector('#pl-restart').onclick = resetAll;
+      body.querySelector('#pl-ov-btn').onclick = resetAll;
+
+      let rafId;
+      const loop = () => {
+        rafId = requestAnimationFrame(loop);
+        if (!isWindowActive(winObj) || gameOver) return;
+
+        // Input
+        if (keys['ArrowLeft'] || keys['KeyA']) player.vx = -3.8;
+        else if (keys['ArrowRight'] || keys['KeyD']) player.vx = 3.8;
+        else player.vx *= 0.78;
+
+        if ((keys['ArrowUp'] || keys['KeyW'] || keys['Space']) && player.grounded) {
+          player.vy = -10.5;
+          player.grounded = false;
+        }
+
+        // Physics
+        player.vy += 0.52;
+        player.x = Math.max(0, Math.min(W - player.w, player.x + player.vx));
+        player.y += player.vy;
+        player.grounded = false;
+
+        platforms.forEach(p => {
+          if (player.x < p.x + p.w && player.x + player.w > p.x && player.y + player.h >= p.y && player.y + player.h <= p.y + 18 && player.vy >= 0) {
+            player.y = p.y - player.h;
+            player.vy = 0;
+            player.grounded = true;
+          }
+        });
+
+        // Fall out of bounds
+        if (player.y > H + 30) {
+          lives--;
+          body.querySelector('#pl-lives').textContent = lives;
+          if (lives <= 0) showOv('Game Over', `Final Score: ${score}`);
+          else loadLevel(lvlIdx);
+          return;
+        }
+
+        // Coins
+        coins.forEach(c => {
+          if (!c.got && Math.hypot(player.x + player.w/2 - c.x, player.y + player.h/2 - c.y) < 18) {
+            c.got = true;
+            score += 100;
+            body.querySelector('#pl-score').textContent = score;
+          }
+        });
+
+        // Enemies
+        enemies.forEach(en => {
+          en.x += en.vx;
+          if (en.x < en.minX || en.x > en.maxX) en.vx *= -1;
+          if (player.x < en.x + 20 && player.x + player.w > en.x && player.y < en.y + 20 && player.y + player.h > en.y) {
+            if (player.vy > 0 && player.y + player.h - player.vy <= en.y + 8) {
+              player.vy = -8;
+              score += 200;
+              en.x = -1000;
+              body.querySelector('#pl-score').textContent = score;
+            } else {
+              lives--;
+              body.querySelector('#pl-lives').textContent = lives;
+              if (lives <= 0) showOv('Game Over', `Final Score: ${score}`);
+              else loadLevel(lvlIdx);
+            }
+          }
+        });
+
+        // Flag
+        if (player.x + player.w > flag.x && player.x < flag.x + 22 && player.y + player.h > flag.y && player.y < flag.y + 60) {
+          score += 500;
+          body.querySelector('#pl-score').textContent = score;
+          if (lvlIdx + 1 < LEVELS.length) loadLevel(lvlIdx + 1);
+          else showOv('You Win! 🎉', `All 3 levels cleared! Score: ${score}`);
+          return;
+        }
+
+        // Render
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#0ea5e9'); grad.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+        // Platforms
+        platforms.forEach(p => {
+          ctx.fillStyle = p.y >= 320 ? '#15803d' : '#d97706';
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          ctx.fillStyle = p.y >= 320 ? '#22c55e' : '#fbbf24';
+          ctx.fillRect(p.x, p.y, p.w, 4);
+        });
+
+        // Flag
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(flag.x, flag.y, 4, 60);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.moveTo(flag.x + 4, flag.y); ctx.lineTo(flag.x + 28, flag.y + 12); ctx.lineTo(flag.x + 4, flag.y + 24); ctx.fill();
+
+        // Coins
+        coins.forEach(c => {
+          if (c.got) return;
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath(); ctx.arc(c.x, c.y, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 2; ctx.stroke();
+        });
+
+        // Enemies
+        enemies.forEach(en => {
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(en.x, en.y, 20, 20);
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(en.x + 4, en.y + 5, 4, 4);
+          ctx.fillRect(en.x + 12, en.y + 5, 4, 4);
+        });
+
+        // Player
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(player.x, player.y, player.w, player.h);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(player.x, player.y + 14, player.w, 14);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(player.x + 14, player.y + 5, 4, 4);
+      };
+
+      resetAll();
+      loop();
+      winObj.cleanup = () => {
+        cancelAnimationFrame(rafId);
+        window.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('keyup', onKeyUp);
+      };
+    }
+
+    // --- GAME 2: SNAKE ---
+    function mountSnake(body, winObj) {
+      let high = Number(localStorage.getItem('win11_snake_high') || 0);
+      body.innerHTML = `
+        <div class="flex flex-col h-full bg-slate-950 text-white select-none">
+          <div class="flex items-center justify-between px-3 py-2 bg-slate-900 border-b border-white/10 text-xs">
+            <div class="flex items-center gap-4">
+              <span>Score: <b id="sn-score">0</b></span>
+              <span>High: <b id="sn-high">${high}</b></span>
+            </div>
+            <button id="sn-restart" class="px-3 py-1 rounded accent-bg font-medium">Restart</button>
+          </div>
+          <div class="flex-1 flex items-center justify-center relative p-3">
+            <canvas id="sn-canvas" width="380" height="380" class="max-w-full max-h-full border border-emerald-500/30 rounded-lg bg-[#051b14]"></canvas>
+            <div id="sn-overlay" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm flex-col items-center justify-center gap-3">
+              <div class="text-2xl font-bold text-emerald-400">Game Over</div>
+              <div id="sn-ov-sub" class="text-xs opacity-85"></div>
+              <button id="sn-ov-btn" class="px-5 py-2 rounded-md accent-bg text-xs font-medium">Play Again</button>
+            </div>
+          </div>
+          <div class="text-center text-[11px] opacity-65 pb-2">Use Arrow Keys or WASD to move</div>
+        </div>
+      `;
+      const canvas = body.querySelector('#sn-canvas');
+      const ctx = canvas.getContext('2d');
+      const grid = 20, cell = canvas.width / grid;
+      let snake, dir, nextDir, food, score, dead, timerId, speed;
+
+      const spawnFood = () => {
+        do { food = { x: Math.floor(Math.random() * grid), y: Math.floor(Math.random() * grid) }; }
+        while (snake.some(s => s.x === food.x && s.y === food.y));
+      };
+
+      const start = () => {
+        snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+        dir = {x:1,y:0}; nextDir = {x:1,y:0};
+        score = 0; dead = false; speed = 130;
+        body.querySelector('#sn-score').textContent = 0;
+        body.querySelector('#sn-overlay').classList.add('hidden');
+        body.querySelector('#sn-overlay').classList.remove('flex');
+        spawnFood();
+        clearTimeout(timerId);
+        tick();
+      };
+
+      const draw = () => {
+        ctx.fillStyle = '#051b14';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(food.x*cell + cell/2, food.y*cell + cell/2, cell/2 - 2, 0, Math.PI*2); ctx.fill();
+        snake.forEach((s, i) => {
+          ctx.fillStyle = i === 0 ? '#4ade80' : '#16a34a';
+          ctx.fillRect(s.x*cell + 1, s.y*cell + 1, cell - 2, cell - 2);
+        });
+      };
+
+      const tick = () => {
+        if (dead) return;
+        if (isWindowActive(winObj)) {
+          dir = nextDir;
+          const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+          if (head.x < 0 || head.x >= grid || head.y < 0 || head.y >= grid || snake.some(s => s.x === head.x && s.y === head.y)) {
+            dead = true;
+            if (score > high) { high = score; localStorage.setItem('win11_snake_high', high); body.querySelector('#sn-high').textContent = high; }
+            body.querySelector('#sn-ov-sub').textContent = `Score: ${score} • High: ${high}`;
+            body.querySelector('#sn-overlay').classList.remove('hidden');
+            body.querySelector('#sn-overlay').classList.add('flex');
+            return;
+          }
+          snake.unshift(head);
+          if (head.x === food.x && head.y === food.y) {
+            score += 10;
+            body.querySelector('#sn-score').textContent = score;
+            speed = Math.max(60, speed - 3);
+            spawnFood();
+          } else snake.pop();
+          draw();
+        }
+        timerId = setTimeout(tick, speed);
+      };
+
+      const onKey = (e) => {
+        if (!isWindowActive(winObj)) return;
+        if ((e.code === 'ArrowUp' || e.code === 'KeyW') && dir.y === 0) nextDir = {x:0,y:-1};
+        else if ((e.code === 'ArrowDown' || e.code === 'KeyS') && dir.y === 0) nextDir = {x:0,y:1};
+        else if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && dir.x === 0) nextDir = {x:-1,y:0};
+        else if ((e.code === 'ArrowRight' || e.code === 'KeyD') && dir.x === 0) nextDir = {x:1,y:0};
+      };
+      window.addEventListener('keydown', onKey);
+      body.querySelector('#sn-restart').onclick = start;
+      body.querySelector('#sn-ov-btn').onclick = start;
+      start();
+      winObj.cleanup = () => {
+        clearTimeout(timerId);
+        window.removeEventListener('keydown', onKey);
+      };
+    }
+
+    // --- GAME 3: FLAPPY BIRD ---
+    function mountFlappy(body, winObj) {
+      let high = Number(localStorage.getItem('win11_flappy_high') || 0);
+      body.innerHTML = `
+        <div class="flex flex-col h-full bg-slate-900 text-white select-none">
+          <div class="flex items-center justify-between px-3 py-2 bg-slate-800 border-b border-white/10 text-xs">
+            <div class="flex items-center gap-4">
+              <span>Score: <b id="fb-score">0</b></span>
+              <span>High: <b id="fb-high">${high}</b></span>
+            </div>
+            <button id="fb-restart" class="px-3 py-1 rounded accent-bg font-medium">Restart</button>
+          </div>
+          <div class="relative flex-1 overflow-hidden">
+            <canvas id="fb-canvas" width="380" height="480" class="w-full h-full block cursor-pointer"></canvas>
+            <div id="fb-overlay" class="hidden absolute inset-0 bg-black/60 backdrop-blur-sm flex-col items-center justify-center gap-3">
+              <div class="text-2xl font-bold text-amber-300">Game Over</div>
+              <div id="fb-ov-sub" class="text-xs opacity-90"></div>
+              <button id="fb-ov-btn" class="px-5 py-2 rounded-md accent-bg text-xs font-medium">Play Again</button>
+            </div>
+          </div>
+          <div class="text-center text-[11px] opacity-65 py-1.5 bg-slate-800">Click, Space, or Up Arrow to flap</div>
+        </div>
+      `;
+      const canvas = body.querySelector('#fb-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      let bird, pipes, frame, score, started, dead, rafId;
+
+      const reset = () => {
+        bird = { x: 90, y: H/2, vy: 0, r: 13 };
+        pipes = []; frame = 0; score = 0; started = false; dead = false;
+        body.querySelector('#fb-score').textContent = 0;
+        body.querySelector('#fb-overlay').classList.add('hidden');
+        body.querySelector('#fb-overlay').classList.remove('flex');
+      };
+
+      const flap = () => {
+        if (dead) return;
+        started = true;
+        bird.vy = -7.2;
+      };
+
+      const onKey = (e) => {
+        if (!isWindowActive(winObj)) return;
+        if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); flap(); }
+      };
+      window.addEventListener('keydown', onKey);
+      canvas.onclick = flap;
+      body.querySelector('#fb-restart').onclick = reset;
+      body.querySelector('#fb-ov-btn').onclick = reset;
+
+      const loop = () => {
+        rafId = requestAnimationFrame(loop);
+        if (!isWindowActive(winObj)) return;
+
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#15803d'; ctx.fillRect(0, H - 30, W, 30);
+
+        if (started && !dead) {
+          frame++;
+          if (frame % 95 === 0) {
+            const top = 50 + Math.random() * (H - 220);
+            pipes.push({ x: W, top, gap: 130, passed: false });
+          }
+          bird.vy += 0.36;
+          bird.y += bird.vy;
+
+          pipes.forEach(p => {
+            p.x -= 2.4;
+            if (!p.passed && p.x + 52 < bird.x) {
+              p.passed = true; score++;
+              body.querySelector('#fb-score').textContent = score;
+            }
+            if (bird.x + bird.r > p.x && bird.x - bird.r < p.x + 52 && (bird.y - bird.r < p.top || bird.y + bird.r > p.top + p.gap)) {
+              dead = true;
+            }
+          });
+          pipes = pipes.filter(p => p.x > -60);
+          if (bird.y + bird.r > H - 30 || bird.y - bird.r < 0) dead = true;
+
+          if (dead) {
+            if (score > high) { high = score; localStorage.setItem('win11_flappy_high', high); body.querySelector('#fb-high').textContent = high; }
+            body.querySelector('#fb-ov-sub').textContent = `Score: ${score} • High: ${high}`;
+            body.querySelector('#fb-overlay').classList.remove('hidden');
+            body.querySelector('#fb-overlay').classList.add('flex');
+          }
+        }
+
+        pipes.forEach(p => {
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(p.x, 0, 52, p.top);
+          ctx.fillRect(p.x, p.top + p.gap, 52, H - 30 - (p.top + p.gap));
+          ctx.fillStyle = '#16a34a';
+          ctx.fillRect(p.x - 3, p.top - 16, 58, 16);
+          ctx.fillRect(p.x - 3, p.top + p.gap, 58, 16);
+        });
+
+        ctx.save();
+        ctx.translate(bird.x, bird.y);
+        ctx.rotate(Math.max(-0.5, Math.min(0.6, bird.vy * 0.06)));
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(0, 0, bird.r, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(5, -4, 4, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(6.5, -4, 1.8, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.moveTo(10, -2); ctx.lineTo(18, 2); ctx.lineTo(10, 6); ctx.fill();
+        ctx.restore();
+
+        if (!started && !dead) {
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          ctx.fillRect(W/2 - 90, H/2 - 68, 180, 32);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('Tap or Press Space!', W/2, H/2 - 47);
+        }
+      };
+
+      reset();
+      loop();
+      winObj.cleanup = () => {
+        cancelAnimationFrame(rafId);
+        window.removeEventListener('keydown', onKey);
+      };
+    }
+
+    // --- GAME 4: SMILEY CLICKER ---
+    function mountSmileyClicker(body, winObj) {
+      let state = JSON.parse(localStorage.getItem('win11_smiley_save') || 'null') || {
+        smiles: 0,
+        clickPower: 1,
+        upgrades: { wink: 0, cursor: 0, factory: 0, farm: 0, rocket: 0 }
+      };
+      const UPGRADES = [
+        { id: 'wink', name: 'Extra Wink', base: 15, sps: 0.5, power: 1, desc: '+1 click & +0.5 SPS' },
+        { id: 'cursor', name: 'Joy Cursor', base: 50, sps: 2, power: 0, desc: '+2 Smiles/sec' },
+        { id: 'factory', name: 'Meme Factory', base: 220, sps: 8, power: 0, desc: '+8 Smiles/sec' },
+        { id: 'farm', name: 'Emoji Farm', base: 900, sps: 28, power: 0, desc: '+28 Smiles/sec' },
+        { id: 'rocket', name: 'Smile Rocket', base: 3200, sps: 95, power: 0, desc: '+95 Smiles/sec' },
+      ];
+      const getSPS = () => UPGRADES.reduce((sum, u) => sum + (state.upgrades[u.id] || 0) * u.sps, 0);
+      const getCost = (u) => Math.floor(u.base * Math.pow(1.25, state.upgrades[u.id] || 0));
+      const save = () => localStorage.setItem('win11_smiley_save', JSON.stringify(state));
+
+      body.innerHTML = `
+        <div class="flex flex-col sm:flex-row h-full overflow-hidden text-xs">
+          <div class="flex-1 flex flex-col items-center justify-center p-5 relative overflow-hidden bg-gradient-to-br from-amber-500/15 via-transparent to-pink-500/15">
+            <div class="text-center mb-4">
+              <div id="sm-count" class="text-4xl font-bold tracking-tight">0</div>
+              <div class="text-xs subtle-text mt-0.5"><span id="sm-sps">0</span> Smiles Per Second • +<span id="sm-pwr">1</span>/click</div>
+            </div>
+            <button id="sm-btn" class="w-40 h-40 rounded-full text-8xl flex items-center justify-center bg-gradient-to-b from-yellow-300 to-amber-500 shadow-2xl border-4 border-white/40 transition-transform active:scale-90 hover:scale-105 cursor-pointer relative">
+              😊
+            </button>
+            <div id="sm-particles" class="absolute inset-0 pointer-events-none"></div>
+          </div>
+          <div class="w-full sm:w-64 shrink-0 border-t sm:border-t-0 sm:border-l win-border surface-bg flex flex-col">
+            <div class="px-3 py-2.5 border-b win-border flex items-center justify-between">
+              <span class="font-semibold text-sm">Upgrade Shop</span>
+              <button id="sm-reset" class="text-[10px] subtle-text hover:text-red-400">Reset</button>
+            </div>
+            <div id="sm-shop" class="flex-1 overflow-y-auto p-2 space-y-2"></div>
+          </div>
+        </div>
+      `;
+
+      const updateHUD = () => {
+        body.querySelector('#sm-count').textContent = Math.floor(state.smiles).toLocaleString();
+        body.querySelector('#sm-sps').textContent = getSPS().toFixed(1);
+        body.querySelector('#sm-pwr').textContent = state.clickPower;
+        body.querySelectorAll('.sm-buy').forEach(btn => {
+          const u = UPGRADES.find(x => x.id === btn.dataset.id);
+          const cost = getCost(u);
+          btn.disabled = state.smiles < cost;
+          btn.classList.toggle('opacity-50', state.smiles < cost);
+        });
+      };
+
+      const renderShop = () => {
+        body.querySelector('#sm-shop').innerHTML = UPGRADES.map(u => {
+          const owned = state.upgrades[u.id] || 0;
+          const cost = getCost(u);
+          return `
+            <button data-id="${u.id}" class="sm-buy w-full p-2.5 rounded-lg border win-border bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-left transition flex items-center justify-between gap-2">
+              <div>
+                <div class="font-semibold">${u.name} <span class="subtle-text font-normal">x${owned}</span></div>
+                <div class="text-[10px] subtle-text">${u.desc}</div>
+              </div>
+              <div class="px-2 py-1 rounded accent-bg text-white font-semibold text-[11px] shrink-0">${cost.toLocaleString()}</div>
+            </button>
+          `;
+        }).join('');
+        body.querySelectorAll('.sm-buy').forEach(btn => {
+          btn.onclick = () => {
+            const u = UPGRADES.find(x => x.id === btn.dataset.id);
+            const cost = getCost(u);
+            if (state.smiles < cost) return;
+            state.smiles -= cost;
+            state.upgrades[u.id] = (state.upgrades[u.id] || 0) + 1;
+            if (u.power) state.clickPower += u.power;
+            save();
+            renderShop();
+            updateHUD();
+          };
+        });
+      };
+
+      body.querySelector('#sm-btn').onclick = (e) => {
+        state.smiles += state.clickPower;
+        updateHUD();
+        const p = document.createElement('div');
+        p.textContent = `+${state.clickPower} 😊`;
+        p.className = 'absolute text-sm font-bold text-amber-300 drop-shadow transition-all duration-700';
+        const r = body.querySelector('#sm-particles').getBoundingClientRect();
+        p.style.left = (e.clientX - r.left - 18) + 'px';
+        p.style.top = (e.clientY - r.top - 10) + 'px';
+        body.querySelector('#sm-particles').appendChild(p);
+        requestAnimationFrame(() => { p.style.transform = 'translateY(-48px)'; p.style.opacity = '0'; });
+        setTimeout(() => p.remove(), 700);
+      };
+
+      body.querySelector('#sm-reset').onclick = () => {
+        state = { smiles: 0, clickPower: 1, upgrades: { wink: 0, cursor: 0, factory: 0, farm: 0, rocket: 0 } };
+        save(); renderShop(); updateHUD();
+      };
+
+      renderShop();
+      updateHUD();
+      const spsTimer = setInterval(() => {
+        state.smiles += getSPS() / 10;
+        updateHUD();
+      }, 100);
+      const saveTimer = setInterval(save, 3000);
+      winObj.cleanup = () => {
+        clearInterval(spsTimer);
+        clearInterval(saveTimer);
+        save();
+      };
+    }
+
+    // --- APP 1: FILE EXPLORER ---
+    function mountExplorer(body, opts) {
+      let currentFolder = opts.folder || 'Desktop';
+      const render = () => {
+        const folders = Object.keys(fsData);
+        const items = fsData[currentFolder] || [];
+        body.innerHTML = `
+          <div class="flex flex-col h-full text-xs">
+            <div class="flex items-center gap-2 px-3 py-2 border-b win-border surface-bg">
+              <button id="exp-new-folder" class="px-2.5 py-1 rounded hover:bg-black/10 dark:hover:bg-white/10 border win-border">+ New Folder</button>
+              <div class="flex-1 px-2.5 py-1 rounded bg-black/5 dark:bg-white/5 border win-border font-mono text-[11px]">This PC &gt; ${currentFolder}</div>
+            </div>
+            <div class="flex flex-1 overflow-hidden">
+              <div class="w-36 shrink-0 border-r win-border p-2 space-y-1 surface-bg">
+                ${folders.map(f => `
+                  <button data-folder="${f}" class="exp-nav w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-left hover:bg-black/10 dark:hover:bg-white/10 ${f === currentFolder ? 'accent-bg text-white' : ''}">
+                    <span class="w-4 h-4 shrink-0">${ICONS.folder}</span> ${f}
+                  </button>
+                `).join('')}
+              </div>
+              <div class="flex-1 p-3 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-3 content-start">
+                ${items.length === 0 ? '<div class="col-span-full text-center subtle-text py-10">This folder is empty.</div>' : items.map((item, i) => `
+                  <button data-idx="${i}" class="exp-item flex flex-col items-center gap-1.5 p-2.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition">
+                    <div class="w-10 h-10">${item.type === 'folder' ? ICONS.folder : (item.type === 'image' ? `<div class="w-full h-full rounded ${item.bg} shadow"></div>` : ICONS.file)}</div>
+                    <span class="text-center break-all line-clamp-2">${item.name}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        body.querySelectorAll('.exp-nav').forEach(btn => {
+          btn.onclick = () => { currentFolder = btn.dataset.folder; render(); };
+        });
+        body.querySelector('#exp-new-folder').onclick = () => {
+          let n = 1, name = 'New Folder';
+          while (fsData[currentFolder].some(i => i.name === name)) name = `New Folder (${++n})`;
+          fsData[currentFolder].push({ name, type: 'folder', children: [] });
+          saveFS();
+          if (currentFolder === 'Desktop') renderDesktopIcons();
+          render();
+        };
+        body.querySelectorAll('.exp-item').forEach(btn => {
+          btn.ondblclick = () => {
+            const item = items[btn.dataset.idx];
+            if (item.type === 'file') openApp('notepad', { fileName: item.name, folder: currentFolder, content: item.content });
+            else if (item.type === 'image') {
+              settings.wallpaper = item.bg;
+              saveSettings();
+              applySettings();
+              showToast(`Wallpaper set to ${item.name}`);
+            }
+          };
+        });
+      };
+      render();
+    }
+
+    // --- APP 2: NOTEPAD ---
+    function mountNotepad(body, opts) {
+      let fileName = opts.fileName || 'Untitled.txt';
+      let folder = opts.folder || 'Desktop';
+      let fontSize = 14;
+      body.innerHTML = `
+        <div class="flex flex-col h-full">
+          <div class="flex items-center justify-between px-2 py-1.5 border-b win-border surface-bg text-xs gap-2">
+            <div class="flex items-center gap-1">
+              <button id="np-new" class="px-2.5 py-1 rounded hover:bg-black/10 dark:hover:bg-white/10">New</button>
+              <button id="np-save" class="px-2.5 py-1 rounded accent-bg text-white hover:opacity-90">Save</button>
+              <button id="np-font-dec" class="px-2 py-1 rounded hover:bg-black/10 dark:hover:bg-white/10">A-</button>
+              <button id="np-font-inc" class="px-2 py-1 rounded hover:bg-black/10 dark:hover:bg-white/10">A+</button>
+            </div>
+            <input id="np-name" value="${fileName}" class="px-2 py-1 rounded bg-black/5 dark:bg-white/10 border win-border text-xs w-36 outline-none" />
+          </div>
+          <textarea id="np-area" class="flex-1 w-full p-3 bg-transparent outline-none resize-none font-mono leading-relaxed" style="font-size:${fontSize}px" placeholder="Start typing...">${opts.content || ''}</textarea>
+        </div>
+      `;
+      const area = body.querySelector('#np-area');
+      const nameInput = body.querySelector('#np-name');
+      body.querySelector('#np-new').onclick = () => { area.value = ''; nameInput.value = 'Untitled.txt'; };
+      body.querySelector('#np-font-inc').onclick = () => { fontSize = Math.min(28, fontSize + 2); area.style.fontSize = fontSize + 'px'; };
+      body.querySelector('#np-font-dec').onclick = () => { fontSize = Math.max(10, fontSize - 2); area.style.fontSize = fontSize + 'px'; };
+      body.querySelector('#np-save').onclick = () => {
+        const name = nameInput.value.trim() || 'Untitled.txt';
+        const list = fsData[folder] || fsData.Desktop;
+        const existing = list.find(i => i.name === name);
+        if (existing) existing.content = area.value;
+        else list.push({ name, type: 'file', content: area.value });
+        saveFS();
+        renderDesktopIcons();
+        showToast(`Saved "${name}" to ${folder}`);
+      };
+    }
+
+    // --- APP 3: CALCULATOR ---
+    function mountCalculator(body) {
+      let expr = '';
+      let display = '0';
+      const keys = ['C', '⌫', '%', '/', '7', '8', '9', '*', '4', '5', '6', '-', '1', '2', '3', '+', '±', '0', '.', '='];
+      body.innerHTML = `
+        <div class="flex flex-col h-full p-3 gap-3 select-none">
+          <div class="flex-1 flex flex-col justify-end items-end px-2 pb-1">
+            <div id="calc-expr" class="text-xs subtle-text h-4"></div>
+            <div id="calc-disp" class="text-4xl font-semibold tracking-tight truncate max-w-full">0</div>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            ${keys.map(k => `
+              <button data-k="${k}" class="calc-btn h-11 rounded-md text-sm font-medium border win-border transition active:scale-95 ${k === '=' ? 'accent-bg text-white' : 'bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/15'}">${k}</button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      const dispEl = body.querySelector('#calc-disp');
+      const exprEl = body.querySelector('#calc-expr');
+      const update = () => { dispEl.textContent = display; exprEl.textContent = expr; };
+      body.querySelectorAll('.calc-btn').forEach(btn => {
+        btn.onclick = () => {
+          const k = btn.dataset.k;
+          if (k === 'C') { expr = ''; display = '0'; }
+          else if (k === '⌫') { display = display.length > 1 ? display.slice(0, -1) : '0'; }
+          else if (k === '±') { display = display.startsWith('-') ? display.slice(1) : (display === '0' ? '0' : '-' + display); }
+          else if (k === '=') {
+            try {
+              const res = Function(`"use strict"; return (${expr + display})`)();
+              expr = '';
+              display = String(Number.isFinite(res) ? +res.toFixed(8) : 'Error');
+            } catch { display = 'Error'; expr = ''; }
+          } else if (['+', '-', '*', '/', '%'].includes(k)) {
+            expr = display + ' ' + k + ' ';
+            display = '0';
+          } else {
+            if (display === '0' && k !== '.') display = k;
+            else if (k === '.' && display.includes('.')) return;
+            else display += k;
+          }
+          update();
+        };
+      });
+    }
+
+    // --- APP 4: TERMINAL ---
+    function mountTerminal(body) {
+      let cwd = 'C:\\Users\\Alex';
+      body.innerHTML = `
+        <div class="flex flex-col h-full bg-[#0c0c0c] text-[#cccccc] font-mono text-xs p-3 overflow-y-auto selectable" id="term-out">
+          <div class="mb-2 text-sky-400">Windows PowerShell Web Simulator [Version 11.0.26100]<br/>Type <span class="text-white">help</span> for a list of commands.</div>
+          <div id="term-history" class="space-y-1"></div>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span id="term-prompt" class="text-emerald-400 shrink-0">${cwd}&gt;</span>
+            <input id="term-in" type="text" class="flex-1 bg-transparent outline-none text-white" autofocus />
+          </div>
+        </div>
+      `;
+      const out = body.querySelector('#term-out');
+      const hist = body.querySelector('#term-history');
+      const inp = body.querySelector('#term-in');
+      const promptEl = body.querySelector('#term-prompt');
+      out.onclick = () => inp.focus();
+
+      const print = (html, cls = '') => {
+        const div = document.createElement('div');
+        div.className = cls + ' whitespace-pre-wrap';
+        div.innerHTML = html;
+        hist.appendChild(div);
+        out.scrollTop = out.scrollHeight;
+      };
+
+      inp.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const raw = inp.value.trim();
+        inp.value = '';
+        print(`<span class="text-emerald-400">${cwd}&gt;</span> ${raw}`);
+        if (!raw) return;
+        const [cmd, ...args] = raw.split(' ');
+        const c = cmd.toLowerCase();
+
+        if (c === 'help') {
+          print(`Commands:\n  help      Show this help\n  dir / ls  List Desktop files\n  cd &lt;dir&gt;  Change directory\n  echo      Print text\n  date      Show current date/time\n  whoami    Display current user\n  cls       Clear screen\n  calc      Open Calculator\n  neofetch  System summary`);
+        } else if (c === 'dir' || c === 'ls') {
+          const items = (fsData.Desktop || []).map(i => `${i.type === 'folder' ? '[DIR]' : '[FILE]'}  ${i.name}`).join('\n');
+          print(items || '(empty)');
+        } else if (c === 'cd') {
+          cwd = args[0] === '..' ? 'C:\\Users' : `C:\\Users\\Alex\\${args[0] || ''}`.replace(/\\$/, '');
+          promptEl.textContent = cwd + '>';
+        } else if (c === 'echo') {
+          print(args.join(' '));
+        } else if (c === 'date') {
+          print(new Date().toString());
+        } else if (c === 'whoami') {
+          print('DESKTOP-WIN11\\Alex');
+        } else if (c === 'cls' || c === 'clear') {
+          hist.innerHTML = '';
+        } else if (c === 'calc') {
+          openApp('calculator');
+          print('Launched Calculator.');
+        } else if (c === 'neofetch') {
+          print(`<span class="text-sky-400">  ▓▓▓▓▓▓ ▓▓▓▓▓▓</span>   <span class="text-white">OS:</span> Windows 11 Web Simulator\n<span class="text-sky-400">  ▓▓▓▓▓▓ ▓▓▓▓▓▓</span>   <span class="text-white">Host:</span> Browser Engine\n<span class="text-sky-400">  ▓▓▓▓▓▓ ▓▓▓▓▓▓</span>   <span class="text-white">Theme:</span> ${settings.theme}\n<span class="text-sky-400">  ▓▓▓▓▓▓ ▓▓▓▓▓▓</span>   <span class="text-white">User:</span> Alex Rivera`);
+        } else {
+          print(`'${cmd}' is not recognized as an internal or external command.`, 'text-red-400');
+        }
+      });
+    }
+
+    // --- APP 5: PAINT ---
+    function mountPaint(body) {
+      body.innerHTML = `
+        <div class="flex flex-col h-full">
+          <div class="flex items-center gap-3 px-3 py-2 border-b win-border surface-bg text-xs flex-wrap">
+            <label class="flex items-center gap-1.5">Color <input id="p-color" type="color" value="#0078d4" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"/></label>
+            <label class="flex items-center gap-1.5">Size <input id="p-size" type="range" min="1" max="30" value="4" class="win-slider w-20"/></label>
+            <button id="p-eraser" class="px-2.5 py-1 rounded border win-border hover:bg-black/10 dark:hover:bg-white/10">Eraser</button>
+            <button id="p-clear" class="px-2.5 py-1 rounded border win-border hover:bg-red-500 hover:text-white transition">Clear</button>
+          </div>
+          <div class="flex-1 bg-white relative overflow-hidden">
+            <canvas id="paint-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+          </div>
+        </div>
+      `;
+      const canvas = body.querySelector('#paint-canvas');
+      const ctx = canvas.getContext('2d');
+      let drawing = false, erasing = false;
+
+      const resize = () => {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(1, rect.width);
+        canvas.height = Math.max(1, rect.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      };
+      setTimeout(resize, 20);
+
+      const colorEl = body.querySelector('#p-color');
+      const sizeEl = body.querySelector('#p-size');
+      const eraserBtn = body.querySelector('#p-eraser');
+      eraserBtn.onclick = () => {
+        erasing = !erasing;
+        eraserBtn.classList.toggle('accent-bg', erasing);
+        eraserBtn.classList.toggle('text-white', erasing);
+      };
+      body.querySelector('#p-clear').onclick = () => {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      };
+
+      const pos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        const pt = e.touches ? e.touches[0] : e;
+        return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+      };
+      const start = (e) => {
+        drawing = true;
+        const p = pos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+      const move = (e) => {
+        if (!drawing) return;
+        const p = pos(e);
+        ctx.lineWidth = sizeEl.value;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = erasing ? '#ffffff' : colorEl.value;
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const end = () => { drawing = false; };
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: true });
+      canvas.addEventListener('touchmove', move, { passive: true });
+      canvas.addEventListener('touchend', end);
+    }
+
+    // --- APP 6: SETTINGS ---
+    function mountSettings(body) {
+      const render = () => {
+        body.innerHTML = `
+          <div class="p-5 overflow-y-auto h-full space-y-6 text-sm">
+            <div>
+              <h2 class="text-xl font-semibold">Personalization</h2>
+              <p class="text-xs subtle-text mt-0.5">Customize your theme, wallpaper, and accent color.</p>
+            </div>
+            <div class="p-4 rounded-xl surface-bg border win-border flex items-center justify-between">
+              <div>
+                <div class="font-medium text-sm">App Mode</div>
+                <div class="text-xs subtle-text">Switch between light and dark themes</div>
+              </div>
+              <button id="set-theme" class="px-4 py-1.5 rounded-md accent-bg text-white text-xs font-medium">${settings.theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}</button>
+            </div>
+            <div>
+              <div class="font-medium text-sm mb-2">Desktop Wallpaper</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                ${WALLPAPERS.map(w => `
+                  <button data-wp="${w.id}" class="set-wp h-20 rounded-lg ${w.id} relative overflow-hidden border-2 transition ${settings.wallpaper === w.id ? 'border-white scale-[1.02] shadow-lg' : 'border-transparent opacity-85 hover:opacity-100'}">
+                    <span class="absolute bottom-1 left-2 text-[10px] font-medium text-white drop-shadow">${w.name}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <div class="font-medium text-sm mb-2">Accent Color</div>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                ${ACCENTS.map(c => `
+                  <button data-c="${c}" class="set-accent w-8 h-8 rounded-full border-2 transition ${settings.accent === c ? 'border-white scale-110 shadow' : 'border-transparent'}" style="background:${c}"></button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="p-4 rounded-xl surface-bg border win-border text-xs space-y-1">
+              <div class="font-semibold text-sm mb-1">System Info</div>
+              <div>Device: <span class="subtle-text">DESKTOP-WIN11-WEB</span></div>
+              <div>OS Build: <span class="subtle-text">Windows 11 Web Simulator 24H2</span></div>
+              <div>Storage: <span class="subtle-text">Browser localStorage active</span></div>
+            </div>
+          </div>
+        `;
+        body.querySelector('#set-theme').onclick = () => { toggleTheme(); render(); };
+        body.querySelectorAll('.set-wp').forEach(b => {
+          b.onclick = () => { settings.wallpaper = b.dataset.wp; saveSettings(); applySettings(); render(); };
+        });
+        body.querySelectorAll('.set-accent').forEach(b => {
+          b.onclick = () => { settings.accent = b.dataset.c; saveSettings(); applySettings(); render(); };
+        });
+      };
+      render();
+    }
+
+    // --- APP 7: TIC-TAC-TOE ---
+    function mountTicTacToe(body) {
+      let board = Array(9).fill('');
+      let turn = 'X';
+      let winner = null;
+      const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      const checkWin = () => {
+        for (const [a,b,c] of lines) {
+          if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
+        }
+        return board.includes('') ? null : 'Draw';
+      };
+      const render = () => {
+        body.innerHTML = `
+          <div class="flex flex-col items-center justify-center h-full p-4 gap-4">
+            <div class="text-sm font-semibold">${winner ? (winner === 'Draw' ? "It's a Draw!" : `${winner} Wins!`) : `Turn: ${turn}`}</div>
+            <div class="grid grid-cols-3 gap-2">
+              ${board.map((v, i) => `
+                <button data-i="${i}" class="ttt-cell w-20 h-20 rounded-xl surface-bg border win-border text-3xl font-bold flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition ${v === 'X' ? 'text-sky-400' : 'text-pink-400'}">${v}</button>
+              `).join('')}
+            </div>
+            <button id="ttt-reset" class="px-5 py-1.5 rounded-md accent-bg text-white text-xs font-medium">Restart Game</button>
+          </div>
+        `;
+        body.querySelectorAll('.ttt-cell').forEach(b => {
+          b.onclick = () => {
+            const i = b.dataset.i;
+            if (board[i] || winner) return;
+            board[i] = turn;
+            winner = checkWin();
+            turn = turn === 'X' ? 'O' : 'X';
+            render();
+          };
+        });
+        body.querySelector('#ttt-reset').onclick = () => { board = Array(9).fill(''); turn = 'X'; winner = null; render(); };
+      };
+      render();
+    }
+
+    /* =========================================================
+       9. INIT
+    ========================================================= */
+    applySettings();
+    renderDesktopIcons();
+    renderTaskbar();
+    window.addEventListener('resize', renderDesktopIcons);
+  </script>
+</body>
+</html>
