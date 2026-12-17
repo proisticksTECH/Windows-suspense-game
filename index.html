@@ -133,7 +133,15 @@
     .resize-se { bottom: -4px; right: -4px; width: 12px; height: 12px; cursor: nwse-resize; }
     .resize-sw { bottom: -4px; left: -4px; width: 12px; height: 12px; cursor: nesw-resize; }
 
-    /* Desktop icons */
+    /* Desktop icons: Vertical Column Layout */
+    #desktop-icons {
+      display: flex;
+      flex-direction: column;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 6px;
+      padding: 12px;
+    }
     .desktop-icon {
       width: 82px;
       padding: 8px 4px;
@@ -259,6 +267,47 @@
       box-shadow: 0 1px 4px rgba(0,0,0,0.35);
       cursor: pointer;
     }
+
+    /* Glitch & Unknown Command Ending Screen */
+    @keyframes glitchShake {
+      0% { transform: translate(0, 0) skew(0deg); }
+      15% { transform: translate(-8px, 4px) skew(-2deg); }
+      30% { transform: translate(9px, -5px) skew(3deg); }
+      45% { transform: translate(-6px, -3px) skew(-1.5deg); }
+      60% { transform: translate(7px, 6px) skew(2.5deg); }
+      75% { transform: translate(-9px, 2px) skew(-3deg); }
+      90% { transform: translate(5px, -4px) skew(1deg); }
+      100% { transform: translate(0, 0) skew(0deg); }
+    }
+    @keyframes glitchScan {
+      0% { background-position: 0 0, 0 0; filter: hue-rotate(0deg) contrast(1.4); }
+      25% { background-position: -30px 14px, 24px -18px; filter: hue-rotate(90deg) contrast(2.1); }
+      50% { background-position: 42px -22px, -35px 12px; filter: hue-rotate(195deg) contrast(1.7); }
+      75% { background-position: -18px 28px, 16px -26px; filter: hue-rotate(290deg) contrast(2.4); }
+      100% { background-position: 0 0, 0 0; filter: hue-rotate(360deg) contrast(1.5); }
+    }
+    @keyframes glitchTear {
+      0%, 100% { clip-path: inset(10% 0 82% 0); transform: translateX(-14px); }
+      25% { clip-path: inset(38% 0 48% 0); transform: translateX(18px); }
+      50% { clip-path: inset(66% 0 18% 0); transform: translateX(-22px); }
+      75% { clip-path: inset(20% 0 65% 0); transform: translateX(15px); }
+    }
+    #glitch-overlay.active {
+      display: flex;
+      animation: glitchShake 0.14s infinite;
+    }
+    #glitch-overlay.active .glitch-layer {
+      background-image:
+        repeating-linear-gradient(0deg, rgba(255, 0, 85, 0.24) 0px, rgba(255, 0, 85, 0.24) 3px, transparent 3px, transparent 9px),
+        repeating-linear-gradient(90deg, rgba(0, 245, 255, 0.22) 0px, rgba(0, 245, 255, 0.22) 4px, rgba(255, 230, 0, 0.14) 4px, transparent 11px);
+      animation: glitchScan 0.18s infinite;
+    }
+    #glitch-overlay.active .glitch-slice {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(255,0,102,0.35), rgba(0,255,213,0.35), rgba(255,196,0,0.35));
+      animation: glitchTear 0.22s steps(2, end) infinite;
+    }
   </style>
 </head>
 <body class="dark">
@@ -298,9 +347,40 @@
     <div id="power-status" class="text-lg font-light tracking-wide">Restarting...</div>
   </div>
 
+  <!-- 2-Second Glitch Sequence Overlay -->
+  <div id="glitch-overlay" class="fixed inset-0 z-[7500] hidden flex-col items-center justify-center bg-black/90 text-white overflow-hidden pointer-events-auto">
+    <div class="glitch-layer absolute inset-0"></div>
+    <div class="glitch-slice"></div>
+    <div class="relative z-10 text-center px-6 font-mono">
+      <div class="text-xs tracking-[0.35em] uppercase text-cyan-300 mb-2">0xDEAD_CMD // OVERRIDE</div>
+      <div id="glitch-text" class="text-3xl sm:text-5xl font-bold tracking-wider text-rose-400 drop-shadow-[2px_0_0_#00ffff,-2px_0_0_#ff0055]">
+        QWERTYMODIFY_EXECUTING
+      </div>
+      <div class="mt-3 text-xs text-amber-300/90">MEMORY_BUS_DESYNC • KERNEL_SHELL_CORRUPTED</div>
+    </div>
+  </div>
+
+  <!-- Ending Screen Overlay -->
+  <div id="ending-screen" class="fixed inset-0 z-[7600] hidden flex-col items-center justify-center bg-black text-white p-6 text-center fade-in">
+    <div class="max-w-xl w-full space-y-6">
+      <div class="text-xs font-mono tracking-[0.25em] uppercase text-rose-400/90">SYSTEM HALTED</div>
+      <h1 class="text-2xl sm:text-4xl font-bold tracking-tight leading-snug font-mono">
+        THE END. Ending: unknown terminal command error
+      </h1>
+      <p class="text-xs sm:text-sm text-white/60 font-mono">
+        Execution terminated after receiving override key <span class="text-cyan-300">qwertymodify</span> on command <span class="text-amber-300">???</span>.
+      </p>
+      <div class="pt-2">
+        <button onclick="recoverFromEnding()" class="px-5 py-2 rounded-md bg-white/10 hover:bg-white/20 border border-white/25 text-xs font-medium transition cursor-pointer">
+          Reboot / Return to Desktop
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Desktop -->
   <div id="desktop" class="fixed inset-0 wp-bloom-dark overflow-hidden" onclick="onDesktopClick(event)" oncontextmenu="onDesktopContextMenu(event)">
-    <!-- Desktop Icons Container -->
+    <!-- Desktop Icons Container (Vertical Column Layout) -->
     <div id="desktop-icons" class="absolute inset-0 bottom-12 overflow-hidden"></div>
 
     <!-- Windows Container -->
@@ -333,17 +413,17 @@
       <div class="p-5 pb-3">
         <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-black/10 dark:bg-white/10 border win-border">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="opacity-70"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="start-search" type="text" placeholder="Search for apps, settings, and documents" class="w-full bg-transparent outline-none text-sm placeholder:opacity-60" oninput="renderStartApps()" />
+          <input id="start-search" type="text" placeholder="Search for apps, settings, and documents" class="w-full bg-transparent outline-none text-sm placeholder:opacity-60" oninput="startMenuPage = 0; renderStartApps()" />
         </div>
       </div>
 
-      <!-- Pinned Apps -->
+      <!-- Pinned Apps (3x3 Nine-Grid with Pagination) -->
       <div class="flex-1 overflow-y-auto px-6 py-2">
         <div class="flex items-center justify-between mb-3">
           <span class="text-xs font-semibold tracking-wide opacity-90">Pinned</span>
-          <span class="text-[11px] subtle-text">All apps ready</span>
+          <div id="start-pagination" class="flex items-center gap-1.5"></div>
         </div>
-        <div id="start-apps-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
+        <div id="start-apps-grid" class="grid grid-cols-3 gap-3"></div>
 
         <!-- Recommended -->
         <div class="mt-6 mb-2">
@@ -371,7 +451,7 @@
       </div>
     </div>
 
-    <!-- Quick Settings Popup (Volume/Brightness/Wi-Fi) -->
+    <!-- Quick Settings Popup (Volume/Brightness/Wi-Fi/Theme) -->
     <div id="quick-settings" class="fixed hidden bottom-14 right-3 z-[2500] w-[320px] max-w-[92vw] acrylic rounded-xl shadow-2xl p-4 pop-up">
       <div class="grid grid-cols-3 gap-2 mb-4">
         <button onclick="this.classList.toggle('accent-bg'); this.classList.toggle('text-white')" class="accent-bg text-white rounded-lg p-2.5 flex flex-col items-center gap-1 text-[11px] font-medium border win-border transition">
@@ -399,7 +479,17 @@
           <span id="volume-val" class="text-[11px] w-8 text-right opacity-80">75%</span>
         </div>
       </div>
-      <div class="mt-4 pt-3 border-t win-border flex items-center justify-between text-[11px] subtle-text">
+      <!-- Quick Accent Colors -->
+      <div class="mt-3 pt-3 border-t win-border">
+        <div class="text-[10px] subtle-text mb-1.5">Accent Color</div>
+        <div id="qs-accents" class="flex items-center gap-2 flex-wrap"></div>
+      </div>
+      <!-- Quick Wallpapers -->
+      <div class="mt-3 pt-3 border-t win-border">
+        <div class="text-[10px] subtle-text mb-1.5">Wallpaper</div>
+        <div id="qs-wallpapers" class="grid grid-cols-5 gap-1.5"></div>
+      </div>
+      <div class="mt-3 pt-2.5 border-t win-border flex items-center justify-between text-[11px] subtle-text">
         <span>Battery: 88% (Plugged in)</span>
         <button onclick="openApp('settings'); toggleQuickSettings(false);" class="hover:underline">All settings</button>
       </div>
@@ -451,6 +541,28 @@
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-16 right-4 z-[4000] hidden acrylic px-4 py-2.5 rounded-lg shadow-xl text-xs font-medium pop-up"></div>
 
+  <!-- System Files Warning Modal -->
+  <div id="sys-warning-modal" class="fixed inset-0 z-[7000] hidden items-center justify-center bg-black/55 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md acrylic rounded-xl shadow-2xl border border-amber-500/40 overflow-hidden pop-up">
+      <div class="px-5 py-4 flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 text-xl font-bold">
+          ⚠️
+        </div>
+        <div class="space-y-1.5">
+          <h3 class="text-sm font-semibold">System File Warning</h3>
+          <p class="text-xs leading-relaxed opacity-90">
+            WARNING: if you modify or change these system files you might experience Unusual device behavior. CHANGE AT YOUR OWN RISK!
+          </p>
+          <p id="sys-warning-target" class="text-[11px] subtle-text font-mono pt-1"></p>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-black/10 dark:bg-black/25 border-t win-border flex items-center justify-end gap-2">
+        <button onclick="closeSysWarning()" class="px-4 py-1.5 rounded-md border win-border hover:bg-white/10 text-xs font-medium transition">Cancel</button>
+        <button onclick="continueSysWarning()" class="px-4 py-1.5 rounded-md bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-semibold transition">Continue</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     /* =========================================================
        1. SVG ICONS & APP REGISTRY
@@ -470,6 +582,7 @@
       smiley: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="4" y="4" width="40" height="40" rx="8" fill="#fef3c7"/><circle cx="24" cy="24" r="15" fill="#facc15" stroke="#eab308" stroke-width="2"/><circle cx="18.5" cy="20" r="2.2" fill="#713f12"/><circle cx="29.5" cy="20" r="2.2" fill="#713f12"/><path d="M17 27.5c2 4 12 4 14 0" fill="none" stroke="#713f12" stroke-width="2.6" stroke-linecap="round"/></svg>`,
       folder: `<svg viewBox="0 0 48 48" class="w-full h-full"><path fill="#f5b942" d="M40 12H22l-4-4H8c-2.2 0-4 1.8-4 4v24c0 2.2 1.8 4 4 4h32c2.2 0 4-1.8 4-4V16c0-2.2-1.8-4-4-4z"/><path fill="#ffd666" d="M4 18h40v18c0 2.2-1.8 4-4 4H8c-2.2 0-4-1.8-4-4V18z"/></svg>`,
       file: `<svg viewBox="0 0 48 48" class="w-full h-full"><path fill="#e2e8f0" d="M10 6h18l10 10v26a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path fill="#94a3b8" d="M28 6v10h10z"/><rect x="14" y="22" width="20" height="2.5" rx="1" fill="#64748b"/><rect x="14" y="28" width="20" height="2.5" rx="1" fill="#64748b"/><rect x="14" y="34" width="12" height="2.5" rx="1" fill="#64748b"/></svg>`,
+      drive: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="6" y="14" width="36" height="20" rx="4" fill="#64748b"/><rect x="6" y="24" width="36" height="10" rx="4" fill="#475569"/><rect x="11" y="27" width="12" height="4" rx="1" fill="#38bdf8"/><circle cx="35" cy="29" r="2" fill="#22c55e"/></svg>`,
       image: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="6" y="8" width="36" height="32" rx="4" fill="#0ea5e9"/><circle cx="16" cy="18" r="4" fill="#fde047"/><path fill="#0369a1" d="M6 34l10-10 8 8 6-6 12 10v4H6z"/></svg>`
     };
 
@@ -493,7 +606,6 @@
         size: '4.2 MB',
         desc: 'Jump across moving platforms, dodge patrolling hazards, collect coins, and reach the goal flag across 3 handcrafted levels.',
         icon: ICONS.platformer,
-        banner: 'from-sky-500 via-blue-600 to-indigo-800',
         w: 680,
         h: 490,
       },
@@ -505,7 +617,6 @@
         size: '1.8 MB',
         desc: 'Smooth grid-based Snake with increasing speed, growing tail, food spawning, and persistent high score tracking.',
         icon: ICONS.snake,
-        banner: 'from-emerald-600 via-green-700 to-teal-900',
         w: 460,
         h: 510,
       },
@@ -517,7 +628,6 @@
         size: '2.1 MB',
         desc: 'Tap Space, Up Arrow, or click to flap through endless pipe gaps with smooth gravity physics and high score saving.',
         icon: ICONS.flappy,
-        banner: 'from-sky-400 via-cyan-500 to-blue-700',
         w: 420,
         h: 560,
       },
@@ -529,7 +639,6 @@
         size: '2.5 MB',
         desc: 'Click the bouncing smiley to spawn particle sparks, unlock upgrades for Smiles Per Second, and save your empire!',
         icon: ICONS.smiley,
-        banner: 'from-amber-400 via-orange-500 to-pink-600',
         w: 660,
         h: 500,
       },
@@ -564,7 +673,7 @@
     ========================================================= */
     const DEFAULT_FS = {
       Desktop: [
-        { name: 'Welcome.txt', type: 'file', content: 'Welcome to Windows 11 Web Simulator!\n\nTips:\n• Drag desktop icons anywhere.\n• Right-click the desktop to create folders or change wallpapers.\n• Open Terminal and try "neofetch" or "help".\n• Edit this file in Notepad and save it!' },
+        { name: 'Welcome.txt', type: 'file', content: 'Welcome to Windows 11 Web Simulator!\n\nTips:\n• Double-click desktop icons to open apps.\n• Right-click the desktop to create folders or change wallpapers.\n• Open Terminal and try "neofetch" or "help".\n• Check out the App Store to install and play 4 games!' },
       ],
       Documents: [
         { name: 'Notes.txt', type: 'file', content: 'Project Ideas:\n1. Build a browser-based OS\n2. Add smooth glassmorphism\n3. Ship it in a single HTML file!' },
@@ -605,6 +714,22 @@
       });
       desktop.classList.add(settings.wallpaper);
       lock.classList.add(settings.wallpaper);
+      renderQuickSettingsPersonalization();
+    }
+
+    function renderQuickSettingsPersonalization() {
+      const accEl = document.getElementById('qs-accents');
+      const wpEl = document.getElementById('qs-wallpapers');
+      if (accEl) {
+        accEl.innerHTML = ACCENTS.map(c => `
+          <button onclick="settings.accent='${c}'; saveSettings(); applySettings();" class="w-5 h-5 rounded-full border-2 transition ${settings.accent === c ? 'border-white scale-110' : 'border-transparent'}" style="background:${c}" title="${c}"></button>
+        `).join('');
+      }
+      if (wpEl) {
+        wpEl.innerHTML = WALLPAPERS.map(w => `
+          <button onclick="settings.wallpaper='${w.id}'; saveSettings(); applySettings();" class="h-6 rounded ${w.id} border-2 transition ${settings.wallpaper === w.id ? 'border-white scale-105' : 'border-transparent opacity-80 hover:opacity-100'}" title="${w.name}"></button>
+        `).join('');
+      }
     }
 
     function showToast(msg) {
@@ -660,10 +785,8 @@
     }
 
     /* =========================================================
-       4. DESKTOP ICONS (DRAGGABLE + DOUBLE-CLICK)
+       4. DESKTOP ICONS (VERTICAL COLUMN LAYOUT)
     ========================================================= */
-    let desktopPositions = JSON.parse(localStorage.getItem('win11_icons') || 'null') || {};
-
     function getDesktopItems() {
       const appItems = getAllAvailableApps().map(a => ({ id: 'app:' + a.id, name: a.name, icon: a.icon, action: () => openApp(a.id) }));
       const fsItems = (fsData.Desktop || []).map(item => ({
@@ -682,22 +805,10 @@
       const container = document.getElementById('desktop-icons');
       container.innerHTML = '';
       const items = getDesktopItems();
-      const colH = Math.max(window.innerHeight - 60, 300);
-      const cellW = 92;
-      const cellH = 92;
-      const maxRows = Math.max(1, Math.floor(colH / cellH));
 
-      items.forEach((item, idx) => {
-        if (!desktopPositions[item.id]) {
-          const col = Math.floor(idx / maxRows);
-          const row = idx % maxRows;
-          desktopPositions[item.id] = { x: 14 + col * cellW, y: 14 + row * cellH };
-        }
-        const pos = desktopPositions[item.id];
+      items.forEach((item) => {
         const el = document.createElement('div');
-        el.className = 'desktop-icon absolute';
-        el.style.left = pos.x + 'px';
-        el.style.top = pos.y + 'px';
+        el.className = 'desktop-icon shrink-0';
         el.innerHTML = `<div class="w-10 h-10 drop-shadow-md pointer-events-none">${item.icon}</div><span>${item.name}</span>`;
 
         el.addEventListener('click', (e) => {
@@ -708,34 +819,6 @@
         el.addEventListener('dblclick', (e) => {
           e.stopPropagation();
           item.action();
-        });
-
-        // Dragging
-        let startX, startY, origX, origY, dragging = false;
-        el.addEventListener('mousedown', (e) => {
-          if (e.button !== 0) return;
-          dragging = true;
-          startX = e.clientX;
-          startY = e.clientY;
-          origX = pos.x;
-          origY = pos.y;
-          const onMove = (me) => {
-            if (!dragging) return;
-            const nx = Math.max(4, Math.min(window.innerWidth - 86, origX + me.clientX - startX));
-            const ny = Math.max(4, Math.min(window.innerHeight - 134, origY + me.clientY - startY));
-            pos.x = nx;
-            pos.y = ny;
-            el.style.left = nx + 'px';
-            el.style.top = ny + 'px';
-          };
-          const onUp = () => {
-            dragging = false;
-            localStorage.setItem('win11_icons', JSON.stringify(desktopPositions));
-            window.removeEventListener('mousemove', onMove);
-            window.removeEventListener('mouseup', onUp);
-          };
-          window.addEventListener('mousemove', onMove);
-          window.addEventListener('mouseup', onUp);
         });
 
         container.appendChild(el);
@@ -794,8 +877,10 @@
     }
 
     /* =========================================================
-       6. START MENU, QUICK SETTINGS & POWER
+       6. START MENU (3x3 NINE-GRID + PAGINATION), QUICK SETTINGS & POWER
     ========================================================= */
+    let startMenuPage = 0;
+
     function closePopups() {
       document.getElementById('start-menu').classList.add('hidden');
       document.getElementById('quick-settings').classList.add('hidden');
@@ -842,12 +927,63 @@
         ov.classList.add('hidden');
         ov.classList.remove('flex');
         if (type === 'restart') {
-          windows.forEach(w => w.el.remove());
+          windows.forEach(w => { if (typeof w.cleanup === 'function') w.cleanup(); w.el.remove(); });
           windows = [];
           renderTaskbar();
         }
         lockDesktop();
       }, 1800);
+    }
+
+    let glitchTimeoutId = null;
+    let glitchSwapInterval = null;
+    function startUnknownCommandGlitchSequence() {
+      closePopups();
+      clearTimeout(glitchTimeoutId);
+      clearInterval(glitchSwapInterval);
+
+      const glitchEl = document.getElementById('glitch-overlay');
+      const endingEl = document.getElementById('ending-screen');
+      const glitchTextEl = document.getElementById('glitch-text');
+      endingEl.classList.add('hidden');
+      endingEl.classList.remove('flex');
+
+      const frames = [
+        'QWERTYMODIFY_EXECUTING',
+        '??? // ERR_CMD_UNKNOWN',
+        '01010011 01011001 01010011',
+        'q w e r t y m o d i f y !',
+        'FATAL_SHELL_EXCEPTION_0x0000'
+      ];
+      let fIdx = 0;
+      glitchTextEl.textContent = frames[0];
+      glitchEl.classList.remove('hidden');
+      glitchEl.classList.add('active');
+
+      glitchSwapInterval = setInterval(() => {
+        fIdx = (fIdx + 1) % frames.length;
+        glitchTextEl.textContent = frames[fIdx];
+      }, 110);
+
+      glitchTimeoutId = setTimeout(() => {
+        clearInterval(glitchSwapInterval);
+        glitchEl.classList.remove('active');
+        glitchEl.classList.add('hidden');
+        endingEl.classList.remove('hidden');
+        endingEl.classList.add('flex');
+      }, 2000);
+    }
+
+    function recoverFromEnding() {
+      clearTimeout(glitchTimeoutId);
+      clearInterval(glitchSwapInterval);
+      const glitchEl = document.getElementById('glitch-overlay');
+      const endingEl = document.getElementById('ending-screen');
+      glitchEl.classList.remove('active');
+      glitchEl.classList.add('hidden');
+      endingEl.classList.add('hidden');
+      endingEl.classList.remove('flex');
+      showToast('Recovered from unknown terminal command error.');
     }
 
     function setBrightness(val) {
@@ -862,17 +998,41 @@
       applySettings();
     }
 
+    function setStartPage(p) {
+      startMenuPage = p;
+      renderStartApps();
+    }
+
     function renderStartApps() {
       const q = (document.getElementById('start-search').value || '').toLowerCase();
       const grid = document.getElementById('start-apps-grid');
+      const pag = document.getElementById('start-pagination');
       const rec = document.getElementById('start-recommended');
       const filtered = getAllAvailableApps().filter(a => a.name.toLowerCase().includes(q));
-      grid.innerHTML = filtered.map(a => `
-        <button onclick="openApp('${a.id}'); toggleStartMenu(false);" class="flex flex-col items-center gap-1.5 p-2.5 rounded-lg hover:bg-white/15 transition">
-          <div class="w-8 h-8">${a.icon}</div>
-          <span class="text-[11px] text-center leading-tight">${a.name}</span>
+
+      const pageSize = 9;
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      if (startMenuPage >= totalPages) startMenuPage = totalPages - 1;
+      if (startMenuPage < 0) startMenuPage = 0;
+
+      const pageItems = filtered.slice(startMenuPage * pageSize, (startMenuPage + 1) * pageSize);
+
+      grid.innerHTML = pageItems.map(a => `
+        <button onclick="openApp('${a.id}'); toggleStartMenu(false);" class="flex flex-col items-center justify-center gap-2 p-3 rounded-xl hover:bg-white/15 transition border border-transparent hover:border-white/10">
+          <div class="w-9 h-9">${a.icon}</div>
+          <span class="text-xs text-center leading-tight truncate w-full">${a.name}</span>
         </button>
       `).join('');
+
+      if (totalPages > 1) {
+        pag.innerHTML = `
+          <button onclick="setStartPage(${startMenuPage - 1})" ${startMenuPage === 0 ? 'disabled' : ''} class="px-2 py-0.5 rounded border win-border text-[11px] hover:bg-white/15 disabled:opacity-35 transition">Previous</button>
+          <span class="text-[11px] subtle-text px-1">${startMenuPage + 1} / ${totalPages}</span>
+          <button onclick="setStartPage(${startMenuPage + 1})" ${startMenuPage === totalPages - 1 ? 'disabled' : ''} class="px-2 py-0.5 rounded border win-border text-[11px] hover:bg-white/15 disabled:opacity-35 transition">Next</button>
+        `;
+      } else {
+        pag.innerHTML = `<span class="text-[11px] subtle-text">All apps ready</span>`;
+      }
 
       const files = (fsData.Desktop || []).slice(0, 4);
       rec.innerHTML = files.map(f => `
@@ -887,14 +1047,25 @@
     }
 
     /* =========================================================
-       7. WINDOW MANAGER
+       7. WINDOW MANAGER (SINGLE-INSTANCE + 350ms DEBOUNCE)
     ========================================================= */
     let windows = [];
     let zCounter = 100;
     let winIdCounter = 1;
+    const lastLaunchMap = {};
 
     function openApp(appId, opts = {}) {
+      const now = Date.now();
+      if (lastLaunchMap[appId] && now - lastLaunchMap[appId] < 350) return;
+      lastLaunchMap[appId] = now;
+
       closePopups();
+      const existing = windows.find(w => w.appId === appId);
+      if (existing) {
+        focusWindow(existing.id);
+        return;
+      }
+
       const app = findAppById(appId);
       if (!app) return;
 
@@ -1004,7 +1175,6 @@
         });
       });
 
-      // Mount app content
       const body = el.querySelector('.win-body');
       mountApp(appId, body, winObj, opts);
 
@@ -1112,7 +1282,32 @@
     }
 
     /* =========================================================
-       8. BUILT-IN APPS
+       8. SYSTEM WARNING MODAL
+    ========================================================= */
+    let pendingSysItem = null;
+    function openSysWarning(itemName) {
+      pendingSysItem = itemName;
+      document.getElementById('sys-warning-target').textContent = `Target: C:\\${itemName}`;
+      const modal = document.getElementById('sys-warning-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeSysWarning() {
+      pendingSysItem = null;
+      const modal = document.getElementById('sys-warning-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    function continueSysWarning() {
+      const name = pendingSysItem;
+      closeSysWarning();
+      if (name) {
+        showToast(`Opened C:\\${name} (read-only simulation)`);
+      }
+    }
+
+    /* =========================================================
+       9. BUILT-IN APPS
     ========================================================= */
     function mountApp(appId, body, winObj, opts) {
       if (appId === 'explorer') mountExplorer(body, opts);
@@ -1133,7 +1328,7 @@
     function mountStore(body) {
       let activeTab = 'home';
       let searchQ = '';
-      const installingMap = {}; // gameId -> progress 0..100
+      const installingMap = {};
 
       const startInstall = (gameId) => {
         if (installingMap[gameId] !== undefined || installedApps.includes(gameId)) return;
@@ -1161,8 +1356,6 @@
       const uninstallApp = (gameId) => {
         installedApps = installedApps.filter(id => id !== gameId);
         saveInstalledApps();
-        delete desktopPositions['app:' + gameId];
-        localStorage.setItem('win11_icons', JSON.stringify(desktopPositions));
         renderDesktopIcons();
         renderStartApps();
         renderTaskbar();
@@ -1181,7 +1374,6 @@
 
         body.innerHTML = `
           <div class="flex h-full text-xs overflow-hidden">
-            <!-- Sidebar -->
             <div class="w-16 sm:w-40 shrink-0 border-r win-border surface-bg p-2 flex flex-col gap-1">
               ${[
                 { id: 'home', label: 'Home', icon: '🏠' },
@@ -1198,9 +1390,7 @@
               </div>
             </div>
 
-            <!-- Main Content -->
             <div class="flex-1 flex flex-col overflow-hidden">
-              <!-- Top Search -->
               <div class="px-4 py-3 border-b win-border flex items-center gap-3">
                 <div class="flex-1 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/10 border win-border">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="opacity-60"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -1318,11 +1508,6 @@
           </div>
           <div class="flex items-center justify-between px-3 py-1.5 bg-slate-800/90 border-t border-white/10 text-[11px]">
             <span class="opacity-70">Move: A/D or ←/→ • Jump: W / ↑ / Space</span>
-            <div class="flex items-center gap-1.5 sm:hidden">
-              <button id="pl-left" class="px-3 py-1 rounded bg-white/15">◀</button>
-              <button id="pl-right" class="px-3 py-1 rounded bg-white/15">▶</button>
-              <button id="pl-jump" class="px-3 py-1 rounded accent-bg">▲</button>
-            </div>
           </div>
         </div>
       `;
@@ -1393,17 +1578,6 @@
       const onKeyUp = (e) => { keys[e.code] = false; };
       window.addEventListener('keydown', onKeyDown);
       window.addEventListener('keyup', onKeyUp);
-
-      const bindTouch = (sel, code) => {
-        const el = body.querySelector(sel);
-        if (!el) return;
-        el.onmousedown = el.ontouchstart = (e) => { e.preventDefault(); keys[code] = true; };
-        el.onmouseup = el.ontouchend = () => { keys[code] = false; };
-      };
-      bindTouch('#pl-left', 'ArrowLeft');
-      bindTouch('#pl-right', 'ArrowRight');
-      bindTouch('#pl-jump', 'Space');
-
       body.querySelector('#pl-restart').onclick = resetAll;
       body.querySelector('#pl-ov-btn').onclick = resetAll;
 
@@ -1412,7 +1586,6 @@
         rafId = requestAnimationFrame(loop);
         if (!isWindowActive(winObj) || gameOver) return;
 
-        // Input
         if (keys['ArrowLeft'] || keys['KeyA']) player.vx = -3.8;
         else if (keys['ArrowRight'] || keys['KeyD']) player.vx = 3.8;
         else player.vx *= 0.78;
@@ -1422,7 +1595,6 @@
           player.grounded = false;
         }
 
-        // Physics
         player.vy += 0.52;
         player.x = Math.max(0, Math.min(W - player.w, player.x + player.vx));
         player.y += player.vy;
@@ -1436,7 +1608,6 @@
           }
         });
 
-        // Fall out of bounds
         if (player.y > H + 30) {
           lives--;
           body.querySelector('#pl-lives').textContent = lives;
@@ -1445,7 +1616,6 @@
           return;
         }
 
-        // Coins
         coins.forEach(c => {
           if (!c.got && Math.hypot(player.x + player.w/2 - c.x, player.y + player.h/2 - c.y) < 18) {
             c.got = true;
@@ -1454,7 +1624,6 @@
           }
         });
 
-        // Enemies
         enemies.forEach(en => {
           en.x += en.vx;
           if (en.x < en.minX || en.x > en.maxX) en.vx *= -1;
@@ -1473,7 +1642,6 @@
           }
         });
 
-        // Flag
         if (player.x + player.w > flag.x && player.x < flag.x + 22 && player.y + player.h > flag.y && player.y < flag.y + 60) {
           score += 500;
           body.querySelector('#pl-score').textContent = score;
@@ -1482,12 +1650,10 @@
           return;
         }
 
-        // Render
         const grad = ctx.createLinearGradient(0, 0, 0, H);
         grad.addColorStop(0, '#0ea5e9'); grad.addColorStop(1, '#1e3a8a');
         ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
 
-        // Platforms
         platforms.forEach(p => {
           ctx.fillStyle = p.y >= 320 ? '#15803d' : '#d97706';
           ctx.fillRect(p.x, p.y, p.w, p.h);
@@ -1495,13 +1661,10 @@
           ctx.fillRect(p.x, p.y, p.w, 4);
         });
 
-        // Flag
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(flag.x, flag.y, 4, 60);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(flag.x, flag.y, 4, 60);
         ctx.fillStyle = '#ef4444';
         ctx.beginPath(); ctx.moveTo(flag.x + 4, flag.y); ctx.lineTo(flag.x + 28, flag.y + 12); ctx.lineTo(flag.x + 4, flag.y + 24); ctx.fill();
 
-        // Coins
         coins.forEach(c => {
           if (c.got) return;
           ctx.fillStyle = '#fde047';
@@ -1509,22 +1672,14 @@
           ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 2; ctx.stroke();
         });
 
-        // Enemies
         enemies.forEach(en => {
-          ctx.fillStyle = '#dc2626';
-          ctx.fillRect(en.x, en.y, 20, 20);
-          ctx.fillStyle = '#fff';
-          ctx.fillRect(en.x + 4, en.y + 5, 4, 4);
-          ctx.fillRect(en.x + 12, en.y + 5, 4, 4);
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(en.x, en.y, 20, 20);
+          ctx.fillStyle = '#fff'; ctx.fillRect(en.x + 4, en.y + 5, 4, 4); ctx.fillRect(en.x + 12, en.y + 5, 4, 4);
         });
 
-        // Player
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(player.x, player.y, player.w, player.h);
-        ctx.fillStyle = '#0284c7';
-        ctx.fillRect(player.x, player.y + 14, player.w, 14);
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(player.x + 14, player.y + 5, 4, 4);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(player.x, player.y, player.w, player.h);
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(player.x, player.y + 14, player.w, 14);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(player.x + 14, player.y + 5, 4, 4);
       };
 
       resetAll();
@@ -1871,17 +2026,40 @@
       };
     }
 
-    // --- APP 1: FILE EXPLORER ---
+    // --- FILE EXPLORER (WITH "drive" TAB & "show system files" BUTTON) ---
     function mountExplorer(body, opts) {
       let currentFolder = opts.folder || 'Desktop';
+      let showSystemFiles = false;
+
+      const DRIVE_PUBLIC_ITEMS = [
+        { name: 'Users', type: 'folder', system: false },
+        { name: 'PerfLogs', type: 'folder', system: false },
+        { name: 'ProgramData', type: 'folder', system: false },
+      ];
+      const DRIVE_SYSTEM_ITEMS = [
+        { name: 'Windows', type: 'folder', system: true },
+        { name: 'System32', type: 'folder', system: true },
+        { name: 'Program Files', type: 'folder', system: true },
+        { name: 'pagefile.sys', type: 'file', system: true },
+        { name: 'hiberfil.sys', type: 'file', system: true },
+        { name: 'swapfile.sys', type: 'file', system: true },
+        { name: 'bootmgr', type: 'file', system: true },
+      ];
+
       const render = () => {
         const folders = Object.keys(fsData);
-        const items = fsData[currentFolder] || [];
+        const isDrive = currentFolder === 'drive';
+        const items = isDrive
+          ? (showSystemFiles ? [...DRIVE_PUBLIC_ITEMS, ...DRIVE_SYSTEM_ITEMS] : DRIVE_PUBLIC_ITEMS)
+          : (fsData[currentFolder] || []);
+
         body.innerHTML = `
           <div class="flex flex-col h-full text-xs">
             <div class="flex items-center gap-2 px-3 py-2 border-b win-border surface-bg">
-              <button id="exp-new-folder" class="px-2.5 py-1 rounded hover:bg-black/10 dark:hover:bg-white/10 border win-border">+ New Folder</button>
-              <div class="flex-1 px-2.5 py-1 rounded bg-black/5 dark:bg-white/5 border win-border font-mono text-[11px]">This PC &gt; ${currentFolder}</div>
+              ${!isDrive ? `<button id="exp-new-folder" class="px-2.5 py-1 rounded hover:bg-black/10 dark:hover:bg-white/10 border win-border">+ New Folder</button>` : ''}
+              <div class="flex-1 px-2.5 py-1 rounded bg-black/5 dark:bg-white/5 border win-border font-mono text-[11px]">
+                ${isDrive ? 'This PC &gt; Local Disk (C:)' : `This PC &gt; ${currentFolder}`}
+              </div>
             </div>
             <div class="flex flex-1 overflow-hidden">
               <div class="w-36 shrink-0 border-r win-border p-2 space-y-1 surface-bg">
@@ -1890,46 +2068,90 @@
                     <span class="w-4 h-4 shrink-0">${ICONS.folder}</span> ${f}
                   </button>
                 `).join('')}
+                <div class="my-1.5 border-t win-border"></div>
+                <button data-folder="drive" class="exp-nav w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-left hover:bg-black/10 dark:hover:bg-white/10 ${isDrive ? 'accent-bg text-white' : ''}">
+                  <span class="w-4 h-4 shrink-0">${ICONS.drive}</span> drive
+                </button>
               </div>
-              <div class="flex-1 p-3 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-3 content-start">
-                ${items.length === 0 ? '<div class="col-span-full text-center subtle-text py-10">This folder is empty.</div>' : items.map((item, i) => `
-                  <button data-idx="${i}" class="exp-item flex flex-col items-center gap-1.5 p-2.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition">
-                    <div class="w-10 h-10">${item.type === 'folder' ? ICONS.folder : (item.type === 'image' ? `<div class="w-full h-full rounded ${item.bg} shadow"></div>` : ICONS.file)}</div>
-                    <span class="text-center break-all line-clamp-2">${item.name}</span>
-                  </button>
-                `).join('')}
+              <div class="flex-1 relative flex flex-col overflow-hidden">
+                <div class="flex-1 p-3 overflow-y-auto pb-14">
+                  ${isDrive ? `
+                    <div class="mb-4 p-3 rounded-xl surface-bg border win-border flex items-center gap-3.5">
+                      <div class="w-11 h-11 shrink-0">${ICONS.drive}</div>
+                      <div class="flex-1 min-w-0">
+                        <div class="font-semibold text-sm">Local Disk (C:)</div>
+                        <div class="w-full h-2 rounded-full bg-black/15 dark:bg-white/15 overflow-hidden my-1.5">
+                          <div class="h-full accent-bg" style="width: 56%;"></div>
+                        </div>
+                        <div class="text-[11px] subtle-text">112.4 GB free of 256 GB</div>
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  <div class="grid grid-cols-3 sm:grid-cols-4 gap-3 content-start">
+                    ${items.length === 0 ? '<div class="col-span-full text-center subtle-text py-10">This folder is empty.</div>' : items.map((item, i) => `
+                      <button data-idx="${i}" class="exp-item flex flex-col items-center gap-1.5 p-2.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition ${item.system ? 'opacity-60' : ''}">
+                        <div class="w-10 h-10">${item.type === 'folder' ? ICONS.folder : (item.type === 'image' ? `<div class="w-full h-full rounded ${item.bg} shadow"></div>` : ICONS.file)}</div>
+                        <span class="text-center break-all line-clamp-2">${item.name}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                ${isDrive ? `
+                  <div class="absolute bottom-3 right-3">
+                    <button id="exp-toggle-sys" class="px-3.5 py-1.5 rounded-md border win-border shadow-md text-xs font-medium transition ${showSystemFiles ? 'accent-bg text-white' : 'surface-bg hover:bg-black/10 dark:hover:bg-white/10'}">
+                      show system files
+                    </button>
+                  </div>
+                ` : ''}
               </div>
             </div>
           </div>
         `;
+
         body.querySelectorAll('.exp-nav').forEach(btn => {
           btn.onclick = () => { currentFolder = btn.dataset.folder; render(); };
         });
-        body.querySelector('#exp-new-folder').onclick = () => {
-          let n = 1, name = 'New Folder';
-          while (fsData[currentFolder].some(i => i.name === name)) name = `New Folder (${++n})`;
-          fsData[currentFolder].push({ name, type: 'folder', children: [] });
-          saveFS();
-          if (currentFolder === 'Desktop') renderDesktopIcons();
-          render();
-        };
-        body.querySelectorAll('.exp-item').forEach(btn => {
-          btn.ondblclick = () => {
-            const item = items[btn.dataset.idx];
-            if (item.type === 'file') openApp('notepad', { fileName: item.name, folder: currentFolder, content: item.content });
-            else if (item.type === 'image') {
-              settings.wallpaper = item.bg;
-              saveSettings();
-              applySettings();
-              showToast(`Wallpaper set to ${item.name}`);
-            }
+
+        const newBtn = body.querySelector('#exp-new-folder');
+        if (newBtn) {
+          newBtn.onclick = () => {
+            let n = 1, name = 'New Folder';
+            while (fsData[currentFolder].some(i => i.name === name)) name = `New Folder (${++n})`;
+            fsData[currentFolder].push({ name, type: 'folder', children: [] });
+            saveFS();
+            if (currentFolder === 'Desktop') renderDesktopIcons();
+            render();
           };
+        }
+
+        const sysBtn = body.querySelector('#exp-toggle-sys');
+        if (sysBtn) {
+          sysBtn.onclick = () => { showSystemFiles = !showSystemFiles; render(); };
+        }
+
+        body.querySelectorAll('.exp-item').forEach(btn => {
+          const item = items[btn.dataset.idx];
+          if (isDrive && item.system) {
+            btn.onclick = () => openSysWarning(item.name);
+          } else {
+            btn.ondblclick = () => {
+              if (item.type === 'file' && !isDrive) openApp('notepad', { fileName: item.name, folder: currentFolder, content: item.content });
+              else if (item.type === 'image') {
+                settings.wallpaper = item.bg;
+                saveSettings();
+                applySettings();
+                showToast(`Wallpaper set to ${item.name}`);
+              }
+            };
+          }
         });
       };
       render();
     }
 
-    // --- APP 2: NOTEPAD ---
+    // --- NOTEPAD ---
     function mountNotepad(body, opts) {
       let fileName = opts.fileName || 'Untitled.txt';
       let folder = opts.folder || 'Desktop';
@@ -1965,7 +2187,7 @@
       };
     }
 
-    // --- APP 3: CALCULATOR ---
+    // --- CALCULATOR ---
     function mountCalculator(body) {
       let expr = '';
       let display = '0';
@@ -2011,9 +2233,10 @@
       });
     }
 
-    // --- APP 4: TERMINAL ---
+    // --- TERMINAL ---
     function mountTerminal(body) {
       let cwd = 'C:\\Users\\Alex';
+      let awaitingQwertyModify = false;
       body.innerHTML = `
         <div class="flex flex-col h-full bg-[#0c0c0c] text-[#cccccc] font-mono text-xs p-3 overflow-y-auto selectable" id="term-out">
           <div class="mb-2 text-sky-400">Windows PowerShell Web Simulator [Version 11.0.26100]<br/>Type <span class="text-white">help</span> for a list of commands.</div>
@@ -2044,11 +2267,27 @@
         inp.value = '';
         print(`<span class="text-emerald-400">${cwd}&gt;</span> ${raw}`);
         if (!raw) return;
+
+        if (raw === 'qwertymodify' || raw.toLowerCase() === '??? qwertymodify') {
+          awaitingQwertyModify = false;
+          print('Override sequence accepted: qwertymodify', 'text-amber-400');
+          startUnknownCommandGlitchSequence();
+          return;
+        }
+
+        if (awaitingQwertyModify) {
+          print(`Expected input key <span class="text-amber-300">qwertymodify</span> (received "${raw}").`, 'text-rose-400');
+          return;
+        }
+
         const [cmd, ...args] = raw.split(' ');
         const c = cmd.toLowerCase();
 
         if (c === 'help') {
-          print(`Commands:\n  help      Show this help\n  dir / ls  List Desktop files\n  cd &lt;dir&gt;  Change directory\n  echo      Print text\n  date      Show current date/time\n  whoami    Display current user\n  cls       Clear screen\n  calc      Open Calculator\n  neofetch  System summary`);
+          print(`Commands:\n  help      Show this help\n  dir / ls  List Desktop files\n  cd &lt;dir&gt;  Change directory\n  echo      Print text\n  date      Show current date/time\n  whoami    Display current user\n  cls       Clear screen\n  calc      Open Calculator\n  neofetch  System summary\n  ???       Restricted command (requires input key)`);
+        } else if (c === '???') {
+          awaitingQwertyModify = true;
+          print(`[REDACTED COMMAND] Input key required to proceed.\nEnter override key to continue...`, 'text-amber-300');
         } else if (c === 'dir' || c === 'ls') {
           const items = (fsData.Desktop || []).map(i => `${i.type === 'folder' ? '[DIR]' : '[FILE]'}  ${i.name}`).join('\n');
           print(items || '(empty)');
@@ -2074,7 +2313,7 @@
       });
     }
 
-    // --- APP 5: PAINT ---
+    // --- PAINT ---
     function mountPaint(body) {
       body.innerHTML = `
         <div class="flex flex-col h-full">
@@ -2144,7 +2383,7 @@
       canvas.addEventListener('touchend', end);
     }
 
-    // --- APP 6: SETTINGS ---
+    // --- SETTINGS ---
     function mountSettings(body) {
       const render = () => {
         body.innerHTML = `
@@ -2197,7 +2436,7 @@
       render();
     }
 
-    // --- APP 7: TIC-TAC-TOE ---
+    // --- TIC-TAC-TOE ---
     function mountTicTacToe(body) {
       let board = Array(9).fill('');
       let turn = 'X';
@@ -2237,7 +2476,7 @@
     }
 
     /* =========================================================
-       9. INIT
+       10. INIT
     ========================================================= */
     applySettings();
     renderDesktopIcons();
