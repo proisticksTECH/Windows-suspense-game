@@ -322,13 +322,13 @@
     </div>
 
     <div id="lock-signin-view" class="hidden flex-col items-center gap-4 my-auto fade-in">
-      <div class="w-28 h-28 rounded-full bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center shadow-2xl border-2 border-white/30">
+      <div id="lock-avatar" class="w-28 h-28 rounded-full bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center shadow-2xl border-2 border-white/30 overflow-hidden">
         <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
         </svg>
       </div>
-      <div class="text-2xl font-semibold tracking-tight">Alex Rivera</div>
+      <div id="lock-profile-name" class="text-2xl font-semibold tracking-tight">Alex Rivera</div>
       <button onclick="enterDesktop()" class="px-8 py-2.5 rounded-md bg-white/15 hover:bg-white/25 active:scale-95 backdrop-blur-md border border-white/25 text-sm font-medium transition shadow-lg">
         Sign in
       </button>
@@ -435,8 +435,8 @@
       <!-- Footer -->
       <div class="px-6 py-3 bg-black/10 dark:bg-black/25 border-t win-border flex items-center justify-between">
         <button onclick="openApp('settings'); toggleStartMenu(false);" class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-white/10 transition">
-          <div class="w-7 h-7 rounded-full bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center text-white text-xs font-bold">AR</div>
-          <span class="text-xs font-medium">Alex Rivera</span>
+          <div id="start-avatar" class="w-7 h-7 rounded-full bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center text-white text-xs font-bold overflow-hidden shrink-0">AR</div>
+          <span id="start-profile-name" class="text-xs font-medium">Alex Rivera</span>
         </button>
         <div class="flex items-center gap-1 relative">
           <button onclick="togglePowerMenu(event)" class="p-2 rounded-md hover:bg-white/10 transition" title="Power">
@@ -695,6 +695,58 @@
       wallpaper: 'wp-bloom-dark',
       accent: '#0078d4',
     };
+
+    const DEFAULT_PROFILE = {
+      name: 'Alex Rivera',
+      avatarType: 'preset', // 'preset' | 'upload'
+      presetId: 'sky',
+      dataUrl: ''
+    };
+
+    const PROFILE_PRESETS = [
+      { id: 'sky', label: 'Azure', bg: 'linear-gradient(135deg, #38bdf8, #1d4ed8)', emoji: '' },
+      { id: 'aurora', label: 'Aurora', bg: 'linear-gradient(135deg, #34d399, #0284c7)', emoji: '🌿' },
+      { id: 'sunset', label: 'Sunset', bg: 'linear-gradient(135deg, #fb923c, #db2777)', emoji: '🌅' },
+      { id: 'violet', label: 'Nebula', bg: 'linear-gradient(135deg, #a78bfa, #4f46e5)', emoji: '✨' },
+      { id: 'amber', label: 'Solar', bg: 'linear-gradient(135deg, #facc15, #ea580c)', emoji: '😊' },
+      { id: 'slate', label: 'Carbon', bg: 'linear-gradient(135deg, #475569, #0f172a)', emoji: '🖥️' },
+    ];
+
+    let profile = Object.assign({}, DEFAULT_PROFILE, JSON.parse(localStorage.getItem('win11_profile') || 'null') || {});
+
+    function saveProfile() {
+      localStorage.setItem('win11_profile', JSON.stringify(profile));
+    }
+
+    function getInitials(name) {
+      const parts = (name || 'AR').trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return 'AR';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function renderAvatarHTML(sizeClass = 'w-7 h-7', textClass = 'text-xs') {
+      if (profile.avatarType === 'upload' && profile.dataUrl) {
+        return `<img src="${profile.dataUrl}" alt="${profile.name}" class="${sizeClass} rounded-full object-cover w-full h-full" />`;
+      }
+      const preset = PROFILE_PRESETS.find(p => p.id === profile.presetId) || PROFILE_PRESETS[0];
+      if (preset.emoji) {
+        return `<div class="w-full h-full flex items-center justify-center ${textClass}" style="background:${preset.bg}">${preset.emoji}</div>`;
+      }
+      return `<div class="w-full h-full flex items-center justify-center text-white font-bold ${textClass}" style="background:${preset.bg}">${getInitials(profile.name)}</div>`;
+    }
+
+    function applyProfileUI() {
+      const displayName = (profile.name || '').trim() || DEFAULT_PROFILE.name;
+      const lockName = document.getElementById('lock-profile-name');
+      const startName = document.getElementById('start-profile-name');
+      const lockAvatar = document.getElementById('lock-avatar');
+      const startAvatar = document.getElementById('start-avatar');
+      if (lockName) lockName.textContent = displayName;
+      if (startName) startName.textContent = displayName;
+      if (lockAvatar) lockAvatar.innerHTML = renderAvatarHTML('w-28 h-28', 'text-4xl');
+      if (startAvatar) startAvatar.innerHTML = renderAvatarHTML('w-7 h-7', 'text-xs');
+    }
 
     function saveFS() {
       localStorage.setItem('win11_fs', JSON.stringify(fsData));
@@ -2282,12 +2334,12 @@
 
         const [cmd, ...args] = raw.split(' ');
         const c = cmd.toLowerCase();
-
+        // In mountTerminal: handle `help` output entry for `???`
         if (c === 'help') {
-          print(`Commands:\n  help      Show this help\n  dir / ls  List Desktop files\n  cd &lt;dir&gt;  Change directory\n  echo      Print text\n  date      Show current date/time\n  whoami    Display current user\n  cls       Clear screen\n  calc      Open Calculator\n  neofetch  System summary\n  ???       Restricted command (requires input key)`);
+          print(`Commands:\n  help      Show this help\n  dir / ls  List Desktop files\n  cd &lt;dir&gt;  Change directory\n  echo      Print text\n  date      Show current date/time\n  whoami    Display current user\n  cls       Clear screen\n  calc      Open Calculator\n  neofetch  System summary\n  ???       qwertymodify - ???`);
         } else if (c === '???') {
           awaitingQwertyModify = true;
-          print(`[REDACTED COMMAND] Input key required to proceed.\nEnter override key to continue...`, 'text-amber-300');
+          print(`[REDACTED COMMAND] Input key required to proceed.\nKey code: <span class="text-emerald-400 font-semibold">qwertymodify</span>\nType <span class="text-amber-300">qwertymodify</span> and press Enter to execute...`, 'text-amber-300');
         } else if (c === 'dir' || c === 'ls') {
           const items = (fsData.Desktop || []).map(i => `${i.type === 'folder' ? '[DIR]' : '[FILE]'}  ${i.name}`).join('\n');
           print(items || '(empty)');
@@ -2389,9 +2441,50 @@
         body.innerHTML = `
           <div class="p-5 overflow-y-auto h-full space-y-6 text-sm">
             <div>
-              <h2 class="text-xl font-semibold">Personalization</h2>
-              <p class="text-xs subtle-text mt-0.5">Customize your theme, wallpaper, and accent color.</p>
+              <h2 class="text-xl font-semibold">Personalization &amp; Accounts</h2>
+              <p class="text-xs subtle-text mt-0.5">Customize your profile, theme, wallpaper, and accent color.</p>
             </div>
+
+            <!-- Profile / Account Card -->
+            <div class="p-4 rounded-xl surface-bg border win-border space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-white/25 shadow-md shrink-0">
+                  ${renderAvatarHTML('w-16 h-16', 'text-xl')}
+                </div>
+                <div class="flex-1 space-y-2">
+                  <div class="font-medium text-sm">Account Profile</div>
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="set-profile-name" type="text" maxlength="32" value="${(profile.name || '').replace(/"/g, '&quot;')}" placeholder="Enter display name" class="flex-1 px-3 py-1.5 rounded-md bg-black/10 dark:bg-white/10 border win-border text-xs outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+                    <button id="set-profile-save" class="px-4 py-1.5 rounded-md accent-bg text-white text-xs font-medium hover:opacity-90 transition shrink-0">Save Name</button>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <label class="px-3 py-1.5 rounded-md border win-border hover:bg-black/10 dark:hover:bg-white/10 text-xs font-medium cursor-pointer transition">
+                      Upload Picture
+                      <input id="set-profile-upload" type="file" accept="image/*" class="hidden" />
+                    </label>
+                    <button id="set-profile-reset" class="px-3 py-1.5 rounded-md border win-border hover:bg-red-500/20 text-xs font-medium transition">Reset Profile</button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="text-xs subtle-text mb-2">Preset Avatars &amp; Badges</div>
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  ${PROFILE_PRESETS.map(p => {
+                    const active = profile.avatarType === 'preset' && profile.presetId === p.id;
+                    return `
+                      <button data-preset="${p.id}" class="set-preset flex flex-col items-center gap-1.5 p-2 rounded-lg border transition ${active ? 'border-white bg-white/15 shadow' : 'win-border hover:bg-black/10 dark:hover:bg-white/10'}">
+                        <div class="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center text-white text-sm font-bold shadow" style="background:${p.bg}">
+                          ${p.emoji || getInitials(profile.name)}
+                        </div>
+                        <span class="text-[10px] subtle-text">${p.label}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
             <div class="p-4 rounded-xl surface-bg border win-border flex items-center justify-between">
               <div>
                 <div class="font-medium text-sm">App Mode</div>
@@ -2425,6 +2518,61 @@
             </div>
           </div>
         `;
+
+        const nameInput = body.querySelector('#set-profile-name');
+        const saveNameBtn = body.querySelector('#set-profile-save');
+        const commitName = () => {
+          const cleaned = (nameInput.value || '').trim() || DEFAULT_PROFILE.name;
+          profile.name = cleaned;
+          saveProfile();
+          applyProfileUI();
+          showToast(`Profile name updated to "${cleaned}"`);
+          render();
+        };
+        saveNameBtn.onclick = commitName;
+        nameInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') commitName();
+        });
+
+        const uploadInput = body.querySelector('#set-profile-upload');
+        uploadInput.onchange = (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          if (!file.type.startsWith('image/')) {
+            showToast('Please select a valid image file.');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            profile.avatarType = 'upload';
+            profile.dataUrl = String(reader.result || '');
+            saveProfile();
+            applyProfileUI();
+            showToast('Profile picture updated!');
+            render();
+          };
+          reader.readAsDataURL(file);
+        };
+
+        body.querySelectorAll('.set-preset').forEach(b => {
+          b.onclick = () => {
+            profile.avatarType = 'preset';
+            profile.presetId = b.dataset.preset;
+            saveProfile();
+            applyProfileUI();
+            showToast('Avatar updated!');
+            render();
+          };
+        });
+
+        body.querySelector('#set-profile-reset').onclick = () => {
+          profile = Object.assign({}, DEFAULT_PROFILE);
+          saveProfile();
+          applyProfileUI();
+          showToast('Profile reset to default.');
+          render();
+        };
+
         body.querySelector('#set-theme').onclick = () => { toggleTheme(); render(); };
         body.querySelectorAll('.set-wp').forEach(b => {
           b.onclick = () => { settings.wallpaper = b.dataset.wp; saveSettings(); applySettings(); render(); };
@@ -2479,6 +2627,7 @@
        10. INIT
     ========================================================= */
     applySettings();
+    applyProfileUI();
     renderDesktopIcons();
     renderTaskbar();
     window.addEventListener('resize', renderDesktopIcons);
