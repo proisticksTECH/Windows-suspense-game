@@ -314,7 +314,7 @@
   <div id="brightness-overlay" class="fixed inset-0 bg-black pointer-events-none z-[9999]" style="opacity: 0;"></div>
 
   <!-- Lock / Login Screen -->
-  <div id="lock-screen" class="fixed inset-0 z-[5000] flex flex-col items-center justify-between py-16 px-6 text-white transition-all duration-500 wp-bloom-dark hidden" style="">
+  <div id="lock-screen" class="fixed inset-0 z-[5000] flex flex-col items-center justify-between py-16 px-6 text-white transition-all duration-500 wp-bloom-dark" style="">
     <div id="lock-clock-view" class="flex flex-col items-center mt-6 text-center cursor-pointer" onclick="showSignIn()">
       <div id="lock-time" class="text-7xl sm:text-8xl font-semibold tracking-tight drop-shadow-lg">6:29 PM</div>
       <div id="lock-date" class="text-lg sm:text-xl font-medium opacity-90 mt-2 drop-shadow">Friday, December 18</div>
@@ -1459,9 +1459,36 @@
        7. WINDOW MANAGER (SINGLE-INSTANCE + 350ms DEBOUNCE)
     ========================================================= */
     let windows = [];
-    let zCounter = 100;
+    const BASE_WIN_Z = 100;
+    let zCounter = BASE_WIN_Z;
     let winIdCounter = 1;
     const lastLaunchMap = {};
+
+    function normalizeWindowZIndices(focusedId = null) {
+      // Order windows by their current z-index so relative stacking is preserved,
+      // then move the newly focused window to the very top within [BASE_WIN_Z, 1999].
+      const ordered = [...windows].sort((a, b) => {
+        const za = parseInt(a.el.style.zIndex || BASE_WIN_Z, 10);
+        const zb = parseInt(b.el.style.zIndex || BASE_WIN_Z, 10);
+        return za - zb;
+      });
+      if (focusedId) {
+        const idx = ordered.findIndex(w => w.id === focusedId);
+        if (idx !== -1) {
+          const [target] = ordered.splice(idx, 1);
+          ordered.push(target);
+        }
+      }
+      ordered.forEach((w, i) => {
+        const z = BASE_WIN_Z + i + 1;
+        w.el.style.zIndex = String(z);
+        w.el.style.setProperty('z-index', String(z), 'important');
+        if (w.appId === 'notepad' && w.id !== focusedId) {
+          w.el.classList.remove('topmost', 'always-on-top');
+        }
+      });
+      zCounter = BASE_WIN_Z + ordered.length + 1;
+    }
 
     function openApp(appId, opts = {}) {
       const now = Date.now();
@@ -1488,11 +1515,12 @@
       const el = document.createElement('div');
       el.className = 'win-frame absolute flex flex-col overflow-hidden pointer-events-auto pop-up';
       el.id = id;
+      el.dataset.appId = appId;
       el.style.width = w + 'px';
       el.style.height = h + 'px';
       el.style.left = x + 'px';
       el.style.top = y + 'px';
-      el.style.zIndex = ++zCounter;
+      el.style.zIndex = String(++zCounter);
 
       el.innerHTML = `
         <div class="win-titlebar h-9 shrink-0 flex items-center justify-between pl-3 select-none cursor-default">
@@ -1500,14 +1528,14 @@
             <div class="w-4 h-4 shrink-0">${app.icon}</div>
             <span class="win-title text-xs font-medium truncate">${opts.title || app.name}</span>
           </div>
-          <div class="flex items-center h-full">
-            <button class="w-11 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition" onclick="minimizeWindow('${id}')" title="Minimize">
+          <div class="flex items-center h-full relative z-20">
+            <button type="button" class="win-btn-min w-11 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition" title="Minimize">
               <svg width="10" height="10" viewBox="0 0 10 10"><line x1="1" y1="5" x2="9" y2="5" stroke="currentColor" stroke-width="1.2"/></svg>
             </button>
-            <button class="w-11 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition" onclick="maximizeWindow('${id}')" title="Maximize">
+            <button type="button" class="win-btn-max w-11 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition" title="Maximize">
               <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
             </button>
-            <button class="w-11 h-full flex items-center justify-center hover:bg-red-600 hover:text-white transition" onclick="closeWindow('${id}')" title="Close">
+            <button type="button" class="win-btn-close w-11 h-full flex items-center justify-center hover:bg-red-600 hover:text-white transition" title="Close">
               <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.2"/></svg>
             </button>
           </div>
@@ -1528,7 +1556,23 @@
       const winObj = { id, appId, el, minimized: false, maximized: false, prevRect: null, cleanup: null };
       windows.push(winObj);
 
-      el.addEventListener('mousedown', () => focusWindow(id));
+      const bringToFront = (e) => {
+        if (e && e.target && e.target.closest('button')) return;
+        focusWindow(id);
+      };
+      el.addEventListener('mousedown', bringToFront, true);
+      el.addEventListener('pointerdown', bringToFront, true);
+
+      // Titlebar controls with stopPropagation so Notepad never steals focus or blocks close/min/max
+      const minBtn = el.querySelector('.win-btn-min');
+      const maxBtn = el.querySelector('.win-btn-max');
+      const closeBtn = el.querySelector('.win-btn-close');
+      minBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+      maxBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+      closeBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+      minBtn.addEventListener('click', (e) => { e.stopPropagation(); minimizeWindow(id); });
+      maxBtn.addEventListener('click', (e) => { e.stopPropagation(); maximizeWindow(id); });
+      closeBtn.addEventListener('click', (e) => { e.stopPropagation(); closeWindow(id); });
 
       // Drag titlebar
       const tb = el.querySelector('.win-titlebar');
@@ -1593,14 +1637,18 @@
     }
 
     function focusWindow(id) {
-      windows.forEach(w => w.el.classList.remove('focused'));
       const win = windows.find(w => w.id === id);
-      if (win) {
-        win.minimized = false;
-        win.el.classList.remove('minimized');
-        win.el.classList.add('focused');
-        win.el.style.zIndex = ++zCounter;
-      }
+      if (!win) return;
+      windows.forEach(w => {
+        w.el.classList.remove('focused');
+        if (w.id !== id) {
+          w.el.classList.remove('topmost', 'always-on-top');
+        }
+      });
+      win.minimized = false;
+      win.el.classList.remove('minimized');
+      win.el.classList.add('focused');
+      normalizeWindowZIndices(id);
       renderTaskbar();
     }
 
@@ -1609,14 +1657,23 @@
       if (!win) return;
       win.minimized = true;
       win.el.classList.add('minimized');
-      win.el.classList.remove('focused');
-      renderTaskbar();
+      win.el.classList.remove('focused', 'topmost', 'always-on-top');
+      const nextTop = [...windows]
+        .filter(w => !w.minimized && w.id !== id)
+        .sort((a, b) => parseInt(b.el.style.zIndex || BASE_WIN_Z, 10) - parseInt(a.el.style.zIndex || BASE_WIN_Z, 10))[0];
+      if (nextTop) {
+        focusWindow(nextTop.id);
+      } else {
+        normalizeWindowZIndices(null);
+        renderTaskbar();
+      }
       SoundManager.play('minimize');
     }
 
     function maximizeWindow(id) {
       const win = windows.find(w => w.id === id);
       if (!win) return;
+      focusWindow(id);
       if (!win.maximized) {
         win.prevRect = {
           left: win.el.style.left, top: win.el.style.top,
@@ -1638,10 +1695,20 @@
     function closeWindow(id) {
       const idx = windows.findIndex(w => w.id === id);
       if (idx === -1) return;
-      if (typeof windows[idx].cleanup === 'function') windows[idx].cleanup();
-      windows[idx].el.remove();
+      const closingWin = windows[idx];
+      if (typeof closingWin.cleanup === 'function') closingWin.cleanup();
+      closingWin.el.classList.remove('focused', 'topmost', 'always-on-top');
+      closingWin.el.remove();
       windows.splice(idx, 1);
-      renderTaskbar();
+      const nextTop = [...windows]
+        .filter(w => !w.minimized)
+        .sort((a, b) => parseInt(b.el.style.zIndex || BASE_WIN_Z, 10) - parseInt(a.el.style.zIndex || BASE_WIN_Z, 10))[0];
+      if (nextTop) {
+        focusWindow(nextTop.id);
+      } else {
+        normalizeWindowZIndices(null);
+        renderTaskbar();
+      }
       SoundManager.play('close');
     }
 
@@ -1680,6 +1747,7 @@
     }
 
     function onTaskbarAppClick(appId) {
+      closePopups();
       const openWins = windows.filter(w => w.appId === appId);
       if (openWins.length === 0) {
         openApp(appId);
@@ -1693,36 +1761,61 @@
       }
     }
 
-    /* =========================================================
-       8. SYSTEM WARNING MODAL
-    ========================================================= */
-    let pendingSysItem = null;
-    function openSysWarning(itemName) {
-      pendingSysItem = itemName;
-      document.getElementById('sys-warning-target').textContent = `Target: C:\\${itemName}`;
-      const modal = document.getElementById('sys-warning-modal');
+    // Global pointer/mouse delegation so Start Menu, Quick Settings, Desktop, and Taskbar
+    // always release any stuck Notepad focus/stacking state.
+    document.addEventListener('pointerdown', (e) => {
+      const target = e.target;
+      if (!target) return;
+      if (target.closest('#start-menu') || target.closest('#quick-settings') || target.closest('#taskbar')) {
+        windows.forEach(w => {
+          if (w.appId === 'notepad') w.el.classList.remove('topmost', 'always-on-top');
+        });
+      }
+      const winEl = target.closest('.win-frame');
+      if (winEl && winEl.id && !target.closest('button')) {
+        const winObj = windows.find(w => w.id === winEl.id);
+      if (winObj && !winObj.el.classList.contains('focused')) {
+        focusWindow(winObj.id);
+      }
+    }
+  }, true);
+
+  let pendingSysItem = null;
+
+  function openSysWarning(name) {
+    pendingSysItem = name;
+    const modal = document.getElementById('sys-warning-modal');
+    const target = document.getElementById('sys-warning-target');
+    if (target) target.textContent = `Target: C:\\${name}`;
+    if (modal) {
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      SoundManager.play('warning');
     }
-    function closeSysWarning() {
-      pendingSysItem = null;
-      const modal = document.getElementById('sys-warning-modal');
+    SoundManager.play('warning');
+  }
+
+  function closeSysWarning() {
+    pendingSysItem = null;
+    const modal = document.getElementById('sys-warning-modal');
+    if (modal) {
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
-    function continueSysWarning() {
-      const name = pendingSysItem;
-      closeSysWarning();
-      if (name) {
-        showToast(`Opened C:\\${name} (read-only simulation)`);
-      }
-    }
+  }
 
-    /* =========================================================
-       9. BUILT-IN APPS
-    ========================================================= */
-    function mountApp(appId, body, winObj, opts) {
+  function continueSysWarning() {
+    const name = pendingSysItem;
+    closeSysWarning();
+    if (name) {
+      showToast(`Opened C:\\${name} (read-only simulation)`);
+    }
+  }
+
+  /* =========================================================
+     9. BUILT-IN APPS
+  ========================================================= */
+  function mountApp(appId, body, winObj, opts) {
+    try {
       if (appId === 'explorer') mountExplorer(body, opts);
       else if (appId === 'store') mountStore(body, winObj);
       else if (appId === 'notepad') mountNotepad(body, opts);
@@ -1735,7 +1828,11 @@
       else if (appId === 'snake') mountSnake(body, winObj);
       else if (appId === 'flappy') mountFlappy(body, winObj);
       else if (appId === 'smiley') mountSmileyClicker(body, winObj);
+    } catch (err) {
+      console.error(`Failed to mount app "${appId}":`, err);
+      body.innerHTML = `<div class="p-4 text-xs text-rose-400 font-mono">App error in ${appId}: ${err && err.message ? err.message : err}</div>`;
     }
+  }
 
     // --- APP STORE (MICROSOFT STORE) ---
     function mountStore(body) {
@@ -2278,24 +2375,44 @@
 
           pipes.forEach(p => {
             p.x -= 2.4;
+            if (bird.x + bird.r > p.x && bird.x - bird.r < p.x + 52) {
+              if (bird.y - bird.r < p.top || bird.y + bird.r > p.top + p.gap) {
+                if (!dead) {
+                  dead = true;
+                  SoundManager.play('gameover');
+                  if (score > high) {
+                    high = score;
+                    localStorage.setItem('win11_flappy_high', high);
+                    body.querySelector('#fb-high').textContent = high;
+                  }
+                  body.querySelector('#fb-ov-sub').textContent = `Score: ${score} • High: ${high}`;
+                  body.querySelector('#fb-overlay').classList.remove('hidden');
+                  body.querySelector('#fb-overlay').classList.add('flex');
+                }
+              }
+            }
             if (!p.passed && p.x + 52 < bird.x) {
-              p.passed = true; score++;
+              p.passed = true;
+              score++;
               body.querySelector('#fb-score').textContent = score;
               SoundManager.play('score');
             }
-            if (bird.x + bird.r > p.x && bird.x - bird.r < p.x + 52 && (bird.y - bird.r < p.top || bird.y + bird.r > p.top + p.gap)) {
-              dead = true;
-            }
           });
           pipes = pipes.filter(p => p.x > -60);
-          if (bird.y + bird.r > H - 30 || bird.y - bird.r < 0) dead = true;
 
-          if (dead) {
-            SoundManager.play('gameover');
-            if (score > high) { high = score; localStorage.setItem('win11_flappy_high', high); body.querySelector('#fb-high').textContent = high; }
-            body.querySelector('#fb-ov-sub').textContent = `Score: ${score} • High: ${high}`;
-            body.querySelector('#fb-overlay').classList.remove('hidden');
-            body.querySelector('#fb-overlay').classList.add('flex');
+          if (bird.y + bird.r > H - 30 || bird.y - bird.r < 0) {
+            if (!dead) {
+              dead = true;
+              SoundManager.play('gameover');
+              if (score > high) {
+                high = score;
+                localStorage.setItem('win11_flappy_high', high);
+                body.querySelector('#fb-high').textContent = high;
+              }
+              body.querySelector('#fb-ov-sub').textContent = `Score: ${score} • High: ${high}`;
+              body.querySelector('#fb-overlay').classList.remove('hidden');
+              body.querySelector('#fb-overlay').classList.add('flex');
+            }
           }
         }
 
@@ -2303,27 +2420,25 @@
           ctx.fillStyle = '#22c55e';
           ctx.fillRect(p.x, 0, 52, p.top);
           ctx.fillRect(p.x, p.top + p.gap, 52, H - 30 - (p.top + p.gap));
-          ctx.fillStyle = '#16a34a';
-          ctx.fillRect(p.x - 3, p.top - 16, 58, 16);
-          ctx.fillRect(p.x - 3, p.top + p.gap, 58, 16);
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(p.x - 4, p.top - 18, 60, 18);
+          ctx.fillRect(p.x - 4, p.top + p.gap, 60, 18);
         });
 
-        ctx.save();
-        ctx.translate(bird.x, bird.y);
-        ctx.rotate(Math.max(-0.5, Math.min(0.6, bird.vy * 0.06)));
         ctx.fillStyle = '#facc15';
-        ctx.beginPath(); ctx.arc(0, 0, bird.r, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(5, -4, 4, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(6.5, -4, 1.8, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.moveTo(10, -2); ctx.lineTo(18, 2); ctx.lineTo(10, 6); ctx.fill();
-        ctx.restore();
-
-        if (!started && !dead) {
-          ctx.fillStyle = 'rgba(0,0,0,0.45)';
-          ctx.fillRect(W/2 - 90, H/2 - 68, 180, 32);
-          ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Inter, sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('Tap or Press Space!', W/2, H/2 - 47);
-        }
+        ctx.beginPath();
+        ctx.ellipse(bird.x, bird.y, bird.r + 2, bird.r, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.arc(bird.x + 5, bird.y - 3, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(bird.x + bird.r, bird.y);
+        ctx.lineTo(bird.x + bird.r + 7, bird.y + 2.5);
+        ctx.lineTo(bird.x + bird.r, bird.y + 5);
+        ctx.fill();
       };
 
       reset();
@@ -3375,27 +3490,75 @@
             board[i] = turn;
             winner = checkWin();
             turn = turn === 'X' ? 'O' : 'X';
+            SoundManager.play('click');
             render();
           };
         });
-        body.querySelector('#ttt-reset').onclick = () => { board = Array(9).fill(''); turn = 'X'; winner = null; render(); };
+        const resetBtn = body.querySelector('#ttt-reset');
+        if (resetBtn) {
+          resetBtn.onclick = () => {
+            board = Array(9).fill('');
+            turn = 'X';
+            winner = null;
+            SoundManager.play('click');
+            render();
+          };
+        }
       };
       render();
     }
 
     /* =========================================================
-       10. INIT
+       10. INITIALIZATION
     ========================================================= */
     applySettings();
     applyProfileUI();
     SoundManager.syncUI();
     renderDesktopIcons();
     renderTaskbar();
+    // Sync any pre-rendered windows (such as Notepad on initial load) into the manager
+    document.querySelectorAll('#windows-layer .win-frame').forEach((el) => {
+      if (!windows.some(w => w.el === el)) {
+        const id = el.id || ('win-' + (winIdCounter++));
+        el.id = id;
+        const titleText = (el.querySelector('.win-title')?.textContent || '').trim().toLowerCase();
+        const appId = el.dataset.appId || (titleText === 'notepad' ? 'notepad' : 'app');
+        const winObj = { id, appId, el, minimized: false, maximized: false, prevRect: null, cleanup: null };
+        windows.push(winObj);
+        const body = el.querySelector('.win-body');
+        if (appId === 'notepad' && body) {
+          const area = body.querySelector('#np-area');
+          const nameInput = body.querySelector('#np-name');
+          mountNotepad(body, {
+            fileName: nameInput ? nameInput.value : 'Untitled.txt',
+            folder: 'Desktop',
+            content: area ? area.innerText : ''
+          });
+        }
+        const bringToFront = (e) => {
+          if (e && e.target && e.target.closest('button')) return;
+          focusWindow(id);
+        };
+        el.addEventListener('mousedown', bringToFront, true);
+        el.addEventListener('pointerdown', bringToFront, true);
+        const minBtn = el.querySelector('.win-btn-min');
+        const maxBtn = el.querySelector('.win-btn-max');
+        const closeBtn = el.querySelector('.win-btn-close');
+        if (minBtn) minBtn.addEventListener('click', (e) => { e.stopPropagation(); minimizeWindow(id); });
+        if (maxBtn) maxBtn.addEventListener('click', (e) => { e.stopPropagation(); maximizeWindow(id); });
+        if (closeBtn) closeBtn.addEventListener('click', (e) => { e.stopPropagation(); closeWindow(id); });
+      }
+    });
+    if (windows.length > 0) {
+      normalizeWindowZIndices(windows[windows.length - 1].id);
+      renderTaskbar();
+    }
     if (localStorage.getItem('win11_ending_locked') === '1') {
       showEndingScreen();
+    } else if (!windows.some(w => w.appId === 'tictactoe')) {
+      openApp('tictactoe');
     }
     window.addEventListener('resize', renderDesktopIcons);
   </script>
 
-  
 </body></html>
