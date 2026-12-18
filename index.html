@@ -371,8 +371,8 @@
         Execution terminated after receiving override key <span class="text-cyan-300">qwertymodify</span> on command <span class="text-amber-300">???</span>.
       </p>
       <div class="pt-2">
-        <button onclick="recoverFromEnding()" class="px-5 py-2 rounded-md bg-white/10 hover:bg-white/20 border border-white/25 text-xs font-medium transition cursor-pointer">
-          Reboot / Return to Desktop
+        <button onclick="restartFromEnding()" class="px-5 py-2 rounded-md bg-white/10 hover:bg-white/20 border border-white/25 text-xs font-medium transition cursor-pointer">
+          Restart Simulator
         </button>
       </div>
     </div>
@@ -797,13 +797,12 @@
     ========================================================= */
     function updateClock() {
       const now = new Date();
-      const time24 = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
       const time12 = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
       const dateShort = now.toLocaleDateString([], { month: 'numeric', day: 'numeric', year: 'numeric' });
       const dateLong = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
       document.getElementById('tray-time').textContent = time12;
       document.getElementById('tray-date').textContent = dateShort;
-      document.getElementById('lock-time').textContent = time24;
+      document.getElementById('lock-time').textContent = time12;
       document.getElementById('lock-date').textContent = dateLong;
     }
     setInterval(updateClock, 1000);
@@ -1021,9 +1020,50 @@
         clearInterval(glitchSwapInterval);
         glitchEl.classList.remove('active');
         glitchEl.classList.add('hidden');
+        localStorage.setItem('win11_ending_locked', '1');
         endingEl.classList.remove('hidden');
         endingEl.classList.add('flex');
       }, 2000);
+    }
+
+    function showEndingScreen() {
+      clearTimeout(glitchTimeoutId);
+      clearInterval(glitchSwapInterval);
+      const glitchEl = document.getElementById('glitch-overlay');
+      const endingEl = document.getElementById('ending-screen');
+      glitchEl.classList.remove('active');
+      glitchEl.classList.add('hidden');
+      endingEl.classList.remove('hidden');
+      endingEl.classList.add('flex');
+    }
+
+    function restartFromEnding() {
+      clearTimeout(glitchTimeoutId);
+      clearInterval(glitchSwapInterval);
+      const glitchEl = document.getElementById('glitch-overlay');
+      const endingEl = document.getElementById('ending-screen');
+      glitchEl.classList.remove('active');
+      glitchEl.classList.add('hidden');
+      endingEl.classList.add('hidden');
+      endingEl.classList.remove('flex');
+
+      localStorage.removeItem('win11_ending_locked');
+
+      const ov = document.getElementById('power-overlay');
+      const st = document.getElementById('power-status');
+      st.textContent = 'Restarting...';
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+
+      setTimeout(() => {
+        windows.forEach(w => { if (typeof w.cleanup === 'function') w.cleanup(); w.el.remove(); });
+        windows = [];
+        renderTaskbar();
+        lockDesktop();
+        ov.classList.add('hidden');
+        ov.classList.remove('flex');
+        showToast('Simulator restarted.');
+      }, 1800);
     }
 
     function recoverFromEnding() {
@@ -2630,6 +2670,9 @@
     applyProfileUI();
     renderDesktopIcons();
     renderTaskbar();
+    if (localStorage.getItem('win11_ending_locked') === '1') {
+      showEndingScreen();
+    }
     window.addEventListener('resize', renderDesktopIcons);
   </script>
 </body>
