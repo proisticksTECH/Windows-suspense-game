@@ -894,8 +894,9 @@
       smiley: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="4" y="4" width="40" height="40" rx="8" fill="#fef3c7"/><circle cx="24" cy="24" r="15" fill="#facc15" stroke="#eab308" stroke-width="2"/><circle cx="18.5" cy="20" r="2.2" fill="#713f12"/><circle cx="29.5" cy="20" r="2.2" fill="#713f12"/><path d="M17 27.5c2 4 12 4 14 0" fill="none" stroke="#713f12" stroke-width="2.6" stroke-linecap="round"/></svg>`,
       folder: `<svg viewBox="0 0 48 48" class="w-full h-full"><path fill="#f5b942" d="M40 12H22l-4-4H8c-2.2 0-4 1.8-4 4v24c0 2.2 1.8 4 4 4h32c2.2 0 4-1.8 4-4V16c0-2.2-1.8-4-4-4z"/><path fill="#ffd666" d="M4 18h40v18c0 2.2-1.8 4-4 4H8c-2.2 0-4-1.8-4-4V18z"/></svg>`,
       file: `<svg viewBox="0 0 48 48" class="w-full h-full"><path fill="#e2e8f0" d="M10 6h18l10 10v26a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path fill="#94a3b8" d="M28 6v10h10z"/><rect x="14" y="22" width="20" height="2.5" rx="1" fill="#64748b"/><rect x="14" y="28" width="20" height="2.5" rx="1" fill="#64748b"/><rect x="14" y="34" width="12" height="2.5" rx="1" fill="#64748b"/></svg>`,
-      drive: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="6" y="14" width="36" height="20" rx="4" fill="#64748b"/><rect x="6" y="24" width="36" height="10" rx="4" fill="#475569"/><rect x="11" y="27" width="12" height="4" rx="1" fill="#38bdf8"/><circle cx="35" cy="29" r="2" fill="#22c55e"/></svg>`,
-      image: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="6" y="8" width="36" height="32" rx="4" fill="#0ea5e9"/><circle cx="16" cy="18" r="4" fill="#fde047"/><path fill="#0369a1" d="M6 34l10-10 8 8 6-6 12 10v4H6z"/></svg>`
+      drive: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="6" y="12" width="36" height="24" rx="4" fill="#475569"/><rect x="9" y="15" width="30" height="18" rx="2" fill="#1e293b"/><circle cx="34" cy="24" r="3" fill="#22c55e"/><line x1="13" y1="24" x2="26" y2="24" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      image: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="6" y="8" width="36" height="32" rx="4" fill="#0ea5e9"/><circle cx="16" cy="18" r="4" fill="#fde047"/><path fill="#0369a1" d="M6 34l10-10 8 8 6-6 12 10v4H6z"/></svg>`,
+      camera: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="5" y="13" width="38" height="27" rx="5" fill="#334155"/><rect x="16" y="8" width="16" height="7" rx="2" fill="#64748b"/><circle cx="24" cy="26.5" r="9.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><circle cx="24" cy="26.5" r="4" fill="#38bdf8"/><circle cx="37" cy="19" r="2" fill="#ef4444"/></svg>`
     };
 
     const APPS = [
@@ -905,6 +906,7 @@
       { id: 'calculator', name: 'Calculator', icon: ICONS.calculator, pinned: true, w: 320, h: 460 },
       { id: 'terminal', name: 'Terminal', icon: ICONS.terminal, pinned: true, w: 680, h: 420 },
       { id: 'paint', name: 'Paint', icon: ICONS.paint, pinned: true, w: 740, h: 500 },
+      { id: 'camera', name: 'Camera', icon: ICONS.camera, pinned: true, w: 640, h: 480 },
       { id: 'settings', name: 'Settings', icon: ICONS.settings, pinned: true, w: 720, h: 490 },
       { id: 'tictactoe', name: 'Tic-Tac-Toe', icon: ICONS.tictactoe, pinned: true, w: 340, h: 430 },
     ];
@@ -1303,7 +1305,40 @@
 
     let glitchTimeoutId = null;
     let glitchSwapInterval = null;
-    function startUnknownCommandGlitchSequence() {
+    function showEndingScreen(endingTitle, endingSub, lockKey = 'win11_ending_locked') {
+      const glitchEl = document.getElementById('glitch-overlay');
+      const endingEl = document.getElementById('ending-screen');
+      if (glitchEl) {
+        glitchEl.classList.remove('active');
+        glitchEl.classList.add('hidden');
+        glitchEl.classList.remove('flex');
+      }
+      if (!endingEl) return;
+
+      const resolvedTitle = endingTitle || localStorage.getItem('win11_ending_title') || 'THE END. Ending: unknown terminal command error';
+      const resolvedSub = endingSub || localStorage.getItem('win11_ending_sub') || 'Execution terminated after receiving override key <span class="text-cyan-300">qwertymodify</span> on command <span class="text-amber-300">???</span>.';
+      const h1 = endingEl.querySelector('h1');
+      const p = endingEl.querySelector('p');
+      if (h1) h1.textContent = resolvedTitle;
+      if (p) p.innerHTML = resolvedSub;
+
+      localStorage.setItem('win11_ending_locked', '1');
+      localStorage.setItem('win11_ending_lock_key', lockKey);
+      localStorage.setItem('win11_ending_title', resolvedTitle);
+      localStorage.setItem('win11_ending_sub', resolvedSub);
+
+      endingEl.classList.remove('hidden');
+      endingEl.classList.add('flex');
+      SoundManager.play('ending');
+    }
+
+    function startUnknownCommandGlitchSequence(opts = {}) {
+      const durationMs = typeof opts.durationMs === 'number' ? opts.durationMs : 2000;
+      const endingTitle = opts.endingTitle || 'THE END. Ending: unknown terminal command error';
+      const endingSub = opts.endingSub || 'Execution terminated after receiving override key <span class="text-cyan-300">qwertymodify</span> on command <span class="text-amber-300">???</span>.';
+      const glitchLabel = opts.glitchLabel || 'QWERTYMODIFY_EXECUTING';
+      const lockKey = opts.lockKey || 'win11_ending_locked';
+
       closePopups();
       clearTimeout(glitchTimeoutId);
       clearInterval(glitchSwapInterval);
@@ -1311,47 +1346,37 @@
       const glitchEl = document.getElementById('glitch-overlay');
       const endingEl = document.getElementById('ending-screen');
       const glitchTextEl = document.getElementById('glitch-text');
-      endingEl.classList.add('hidden');
-      endingEl.classList.remove('flex');
+      if (endingEl) {
+        endingEl.classList.add('hidden');
+        endingEl.classList.remove('flex');
+      }
 
-      const frames = [
-        'QWERTYMODIFY_EXECUTING',
-        '??? // ERR_CMD_UNKNOWN',
-        '01010011 01011001 01010011',
-        'q w e r t y m o d i f y !',
-        'FATAL_SHELL_EXCEPTION_0x0000'
+      if (glitchTextEl) glitchTextEl.textContent = glitchLabel;
+      if (glitchEl) {
+        glitchEl.classList.remove('hidden');
+        glitchEl.classList.add('flex', 'active');
+      }
+
+      const labels = [
+        glitchLabel,
+        'CPU_CORE_DESYNC_0xFF',
+        'KERNEL_HEAP_PANIC',
+        'WATCHDOG_TIMEOUT',
+        'FATAL_PAGE_FAULT'
       ];
-      let fIdx = 0;
-      glitchTextEl.textContent = frames[0];
-      glitchEl.classList.remove('hidden');
-      glitchEl.classList.add('active');
-
+      let step = 0;
+      SoundManager.play('glitch');
       glitchSwapInterval = setInterval(() => {
-        fIdx = (fIdx + 1) % frames.length;
-        glitchTextEl.textContent = frames[fIdx];
+        step++;
+        if (glitchTextEl) glitchTextEl.textContent = labels[step % labels.length];
         SoundManager.play('glitch');
-      }, 110);
+      }, 320);
 
       glitchTimeoutId = setTimeout(() => {
         clearInterval(glitchSwapInterval);
-        glitchEl.classList.remove('active');
-        glitchEl.classList.add('hidden');
-        localStorage.setItem('win11_ending_locked', '1');
-        endingEl.classList.remove('hidden');
-        endingEl.classList.add('flex');
-        SoundManager.play('ending');
-      }, 2000);
-    }
-
-    function showEndingScreen() {
-      clearTimeout(glitchTimeoutId);
-      clearInterval(glitchSwapInterval);
-      const glitchEl = document.getElementById('glitch-overlay');
-      const endingEl = document.getElementById('ending-screen');
-      glitchEl.classList.remove('active');
-      glitchEl.classList.add('hidden');
-      endingEl.classList.remove('hidden');
-      endingEl.classList.add('flex');
+        glitchSwapInterval = null;
+        showEndingScreen(endingTitle, endingSub, lockKey);
+      }, durationMs);
     }
 
     function restartFromEnding() {
@@ -1365,34 +1390,29 @@
       endingEl.classList.remove('flex');
 
       localStorage.removeItem('win11_ending_locked');
+      localStorage.removeItem('win11_ending_title');
+      localStorage.removeItem('win11_ending_sub');
+      localStorage.removeItem('win11_ending_lock_key');
+
+      windows.forEach(w => {
+        if (typeof w.cleanup === 'function') w.cleanup();
+        w.el.remove();
+      });
+      windows = [];
+      renderTaskbar();
 
       const ov = document.getElementById('power-overlay');
       const st = document.getElementById('power-status');
       st.textContent = 'Restarting...';
       ov.classList.remove('hidden');
       ov.classList.add('flex');
+      lockDesktop();
 
       setTimeout(() => {
-        windows.forEach(w => { if (typeof w.cleanup === 'function') w.cleanup(); w.el.remove(); });
-        windows = [];
-        renderTaskbar();
-        lockDesktop();
         ov.classList.add('hidden');
         ov.classList.remove('flex');
-        showToast('Simulator restarted.');
-      }, 1800);
-    }
-
-    function recoverFromEnding() {
-      clearTimeout(glitchTimeoutId);
-      clearInterval(glitchSwapInterval);
-      const glitchEl = document.getElementById('glitch-overlay');
-      const endingEl = document.getElementById('ending-screen');
-      glitchEl.classList.remove('active');
-      glitchEl.classList.add('hidden');
-      endingEl.classList.add('hidden');
-      endingEl.classList.remove('flex');
-      showToast('Recovered from unknown terminal command error.');
+        openApp('tictactoe');
+      }, 1500);
     }
 
     function setBrightness(val) {
@@ -1782,6 +1802,145 @@
 
   let pendingSysItem = null;
 
+  const SYSTEM_CPP_TEMPLATE = `#include <cstdint>
+#include <atomic>
+#include <array>
+
+namespace win::kernel::vm {
+
+struct PageTableEntry final {
+    uint64_t frame_pfn : 40;
+    uint64_t present   : 1;
+    uint64_t writable  : 1;
+    uint64_t user_mode : 1;
+    uint64_t nx_bit    : 1;
+    uint64_t reserved  : 20;
+};
+
+class SystemPager final {
+public:
+    static constexpr size_t kSlabSlots = 1024;
+
+    bool MapKernelRange(uintptr_t va, uint64_t pfn, uint32_t flags) noexcept {
+        if ((va & 0xFFFULL) != 0) return false;
+        auto& entry = table_[(va >> 12) & (kSlabSlots - 1)];
+        entry.frame_pfn = pfn;
+        entry.present   = (flags & 0x1u) != 0;
+        entry.writable  = (flags & 0x2u) != 0;
+        entry.nx_bit    = (flags & 0x4u) != 0;
+        epoch_.fetch_add(1, std::memory_order_release);
+        return true;
+    }
+
+    uint64_t Epoch() const noexcept {
+        return epoch_.load(std::memory_order_acquire);
+    }
+
+private:
+    std::array<PageTableEntry, kSlabSlots> table_{};
+    std::atomic<uint64_t> epoch_{1};
+};
+
+} // namespace win::kernel::vm`;
+
+  function openSystemCppEditor(targetName) {
+    const cleanName = (targetName || 'pagefile.sys').replace(/\.sys$/i, '') + '.cpp';
+    const id = 'win-' + (winIdCounter++);
+    const w = Math.min(720, window.innerWidth - 24);
+    const h = Math.min(500, window.innerHeight - 72);
+    const x = Math.max(12, (window.innerWidth - w) / 2);
+    const y = Math.max(12, (window.innerHeight - h) / 2);
+
+    const el = document.createElement('div');
+    el.className = 'win-frame absolute flex flex-col overflow-hidden pointer-events-auto pop-up';
+    el.id = id;
+    el.dataset.appId = 'sys-cpp-editor';
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.zIndex = String(++zCounter);
+
+    el.innerHTML = `
+      <div class="win-titlebar h-9 shrink-0 flex items-center justify-between pl-3 select-none cursor-default">
+        <div class="flex items-center gap-2 min-w-0 pointer-events-none">
+          <div class="w-4 h-4 shrink-0">${ICONS.notepad}</div>
+          <span class="win-title text-xs font-medium truncate">${cleanName} — Notepad (System File)</span>
+        </div>
+        <div class="flex items-center h-full relative z-20">
+          <button type="button" class="win-btn-min w-11 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition" title="Minimize">
+            <svg width="10" height="10" viewBox="0 0 10 10"><line x1="1" y1="5" x2="9" y2="5" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button type="button" class="win-btn-max w-11 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition" title="Maximize">
+            <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button type="button" class="win-btn-close w-11 h-full flex items-center justify-center hover:bg-red-600 hover:text-white transition" title="Close">
+            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="win-body flex-1 overflow-hidden flex flex-col relative text-xs">
+        <div class="flex items-center justify-between px-3 py-1.5 border-b win-border surface-bg gap-2">
+          <span class="font-mono text-[11px] text-amber-300 truncate">C:\\${targetName || 'pagefile.sys'} → ${cleanName}</span>
+          <span id="sys-cpp-dirty" class="text-[11px] subtle-text">Unmodified • Close after editing to apply</span>
+        </div>
+        <textarea id="sys-cpp-area" spellcheck="false" class="flex-1 w-full p-3 bg-[#0b101b] text-emerald-300 font-mono text-xs leading-relaxed outline-none resize-none selectable"></textarea>
+        <div class="flex items-center justify-between px-3 py-1 border-t win-border surface-bg text-[11px] subtle-text">
+          <span>C++20 Kernel Module (Simulation)</span>
+          <span>Edit &amp; click ✕ to trigger</span>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('windows-layer').appendChild(el);
+    const winObj = { id, appId: 'sys-cpp-editor', el, minimized: false, maximized: false, prevRect: null, cleanup: null };
+    windows.push(winObj);
+
+    const area = el.querySelector('#sys-cpp-area');
+    const dirtyEl = el.querySelector('#sys-cpp-dirty');
+    const initialCode = SYSTEM_CPP_TEMPLATE;
+    area.value = initialCode;
+    let modified = false;
+
+    area.addEventListener('input', () => {
+      modified = area.value !== initialCode;
+      if (dirtyEl) {
+        dirtyEl.textContent = modified ? 'Modified • Closing will corrupt system!' : 'Unmodified • Close after editing to apply';
+        dirtyEl.className = modified ? 'text-[11px] text-rose-400 font-semibold' : 'text-[11px] subtle-text';
+      }
+    });
+
+    const bringToFront = (e) => {
+      if (e && e.target && e.target.closest('button')) return;
+      focusWindow(id);
+    };
+    el.addEventListener('mousedown', bringToFront, true);
+    el.addEventListener('pointerdown', bringToFront, true);
+
+    const minBtn = el.querySelector('.win-btn-min');
+    const maxBtn = el.querySelector('.win-btn-max');
+    const closeBtn = el.querySelector('.win-btn-close');
+    minBtn.addEventListener('click', (e) => { e.stopPropagation(); minimizeWindow(id); });
+    maxBtn.addEventListener('click', (e) => { e.stopPropagation(); maximizeWindow(id); });
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const wasModified = modified;
+      closeWindow(id);
+      if (wasModified) {
+        startUnknownCommandGlitchSequence({
+          durationMs: 6000,
+          glitchLabel: 'SYS_SOFTWARE_CORRUPTION',
+          endingTitle: 'THE END. Ending: corrupt modify the system software and crash your computer',
+          endingSub: `Modified system file <span class="text-amber-300">${cleanName}</span> and closed editor, triggering a 6s CPU fault.`
+        });
+      }
+    });
+
+    focusWindow(id);
+    renderTaskbar();
+    SoundManager.play('open');
+  }
+
   function openSysWarning(name) {
     pendingSysItem = name;
     const modal = document.getElementById('sys-warning-modal');
@@ -1804,11 +1963,9 @@
   }
 
   function continueSysWarning() {
-    const name = pendingSysItem;
+    const name = pendingSysItem || 'pagefile.sys';
     closeSysWarning();
-    if (name) {
-      showToast(`Opened C:\\${name} (read-only simulation)`);
-    }
+    openSystemCppEditor(name);
   }
 
   /* =========================================================
@@ -1822,6 +1979,7 @@
       else if (appId === 'calculator') mountCalculator(body);
       else if (appId === 'terminal') mountTerminal(body);
       else if (appId === 'paint') mountPaint(body);
+      else if (appId === 'camera') mountCamera(body, winObj);
       else if (appId === 'settings') mountSettings(body);
       else if (appId === 'tictactoe') mountTicTacToe(body);
       else if (appId === 'platformer') mountPlatformer(body, winObj);
@@ -2629,7 +2787,7 @@
                   <div class="grid grid-cols-3 sm:grid-cols-4 gap-3 content-start">
                     ${items.length === 0 ? '<div class="col-span-full text-center subtle-text py-10">This folder is empty.</div>' : items.map((item, i) => `
                       <button data-idx="${i}" class="exp-item flex flex-col items-center gap-1.5 p-2.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition ${item.system ? 'opacity-60' : ''}">
-                        <div class="w-10 h-10">${item.type === 'folder' ? ICONS.folder : (item.type === 'image' ? `<div class="w-full h-full rounded ${item.bg} shadow"></div>` : ICONS.file)}</div>
+                        <div class="w-10 h-10 overflow-hidden rounded flex items-center justify-center">${item.type === 'folder' ? ICONS.folder : (item.type === 'image' ? (item.dataUrl ? `<img src="${item.dataUrl}" alt="${item.name}" class="w-full h-full object-cover rounded shadow" />` : `<div class="w-full h-full rounded ${item.bg} shadow"></div>`) : ICONS.file)}</div>
                         <span class="text-center break-all line-clamp-2">${item.name}</span>
                       </button>
                     `).join('')}
@@ -2677,10 +2835,37 @@
             btn.ondblclick = () => {
               if (item.type === 'file' && !isDrive) openApp('notepad', { fileName: item.name, folder: currentFolder, content: item.content });
               else if (item.type === 'image') {
-                settings.wallpaper = item.bg;
-                saveSettings();
-                applySettings();
-                showToast(`Wallpaper set to ${item.name}`);
+                if (item.dataUrl) {
+                  const existingViewer = document.getElementById('photo-viewer-modal');
+                  if (existingViewer) existingViewer.remove();
+                  const modal = document.createElement('div');
+                  modal.id = 'photo-viewer-modal';
+                  modal.className = 'fixed inset-0 z-[7200] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 pop-up';
+                  modal.innerHTML = `
+                    <div class="max-w-3xl w-full acrylic rounded-xl overflow-hidden shadow-2xl border win-border flex flex-col">
+                      <div class="flex items-center justify-between px-4 py-2.5 border-b win-border text-xs font-medium">
+                        <span class="truncate">${item.name}</span>
+                        <div class="flex items-center gap-2">
+                          <a href="${item.dataUrl}" download="${item.name}" class="px-2.5 py-1 rounded accent-bg text-white hover:opacity-90 transition">Download</a>
+                          <button id="pv-close" class="px-2.5 py-1 rounded border win-border hover:bg-white/15 transition">Close</button>
+                        </div>
+                      </div>
+                      <div class="bg-black flex items-center justify-center p-3 max-h-[75vh] overflow-auto">
+                        <img src="${item.dataUrl}" alt="${item.name}" class="max-w-full max-h-[70vh] object-contain rounded" />
+                      </div>
+                    </div>
+                  `;
+                  modal.addEventListener('click', (ev) => {
+                    if (ev.target === modal || ev.target.closest('#pv-close')) modal.remove();
+                  });
+                  document.body.appendChild(modal);
+                  SoundManager.play('open');
+                } else {
+                  settings.wallpaper = item.bg;
+                  saveSettings();
+                  applySettings();
+                  showToast(`Wallpaper set to ${item.name}`);
+                }
               }
             };
           }
@@ -3288,6 +3473,299 @@
       canvas.addEventListener('touchend', end);
     }
 
+    // --- CAMERA APP ---
+    function mountCamera(body, winObj) {
+      let stream = null;
+      let usingFallback = false;
+      let animId = null;
+      let filter = 'none';
+      let lastShot = null;
+      let devices = [];
+      let selectedDeviceId = '';
+
+      const FILTERS = [
+        { id: 'none', label: 'Normal', css: 'none' },
+        { id: 'grayscale', label: 'B&W', css: 'grayscale(100%) contrast(1.15)' },
+        { id: 'sepia', label: 'Vintage', css: 'sepia(80%) contrast(1.05)' },
+        { id: 'suspense', label: 'Suspense', css: 'hue-rotate(175deg) contrast(1.35) saturate(1.4)' },
+      ];
+
+      body.innerHTML = `
+        <div class="flex flex-col h-full bg-slate-950 text-white select-none">
+          <div class="flex items-center justify-between px-3 py-2 bg-slate-900/90 border-b border-white/10 text-xs gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${FILTERS.map(f => `
+                <button data-filter="${f.id}" class="cam-filter px-2.5 py-1 rounded border border-white/15 hover:bg-white/10 transition ${f.id === 'none' ? 'accent-bg text-white border-transparent' : ''}">${f.label}</button>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="cam-device" class="px-2 py-1 rounded bg-white/10 border border-white/15 text-[11px] outline-none max-w-[160px] truncate hidden" title="Camera device"></select>
+              <span id="cam-status" class="text-[11px] text-sky-300 font-mono">Initializing...</span>
+            </div>
+          </div>
+
+          <div class="relative flex-1 flex items-center justify-center bg-black overflow-hidden">
+            <video id="cam-video" autoplay playsinline muted class="w-full h-full object-contain hidden" style="transform: scaleX(-1); image-rendering: auto; will-change: transform;"></video>
+            <canvas id="cam-fallback" width="1920" height="1080" class="w-full h-full object-contain hidden"></canvas>
+            <div id="cam-flash" class="absolute inset-0 bg-white opacity-0 pointer-events-none transition-opacity duration-200"></div>
+          </div>
+
+          <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900/95 border-t border-white/10 text-xs">
+            <button id="cam-thumb-btn" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 transition disabled:opacity-40" disabled title="Open last photo in File Explorer">
+              <div id="cam-thumb" class="w-7 h-7 rounded bg-white/10 overflow-hidden flex items-center justify-center text-[10px]">📷</div>
+              <span id="cam-shot-label">No photos yet</span>
+            </button>
+
+            <button id="cam-capture" class="w-12 h-12 rounded-full border-4 border-white bg-rose-500 hover:bg-rose-400 active:scale-90 transition shadow-lg flex items-center justify-center" title="Take photo">
+              <span class="w-4 h-4 rounded-full bg-white/90"></span>
+            </button>
+
+            <div class="flex items-center gap-2">
+              <button id="cam-maxres" class="px-2.5 py-1.5 rounded-lg border border-sky-400/40 text-sky-300 hover:bg-sky-500/15 transition" title="Force highest supported camera resolution">Max Res</button>
+              <button id="cam-retry" class="px-3 py-1.5 rounded-lg border border-white/20 hover:bg-white/10 transition">Retry Webcam</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const video = body.querySelector('#cam-video');
+      const fallbackCanvas = body.querySelector('#cam-fallback');
+      const fctx = fallbackCanvas.getContext('2d');
+      const statusEl = body.querySelector('#cam-status');
+      const deviceSel = body.querySelector('#cam-device');
+      const flashEl = body.querySelector('#cam-flash');
+      const thumbEl = body.querySelector('#cam-thumb');
+      const thumbBtn = body.querySelector('#cam-thumb-btn');
+      const shotLabelEl = body.querySelector('#cam-shot-label');
+
+      const stopStream = () => {
+        if (stream) {
+          stream.getTracks().forEach(t => t.stop());
+          stream = null;
+        }
+        if (animId) {
+          cancelAnimationFrame(animId);
+          animId = null;
+        }
+      };
+
+      const refreshDevices = async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        try {
+          const all = await navigator.mediaDevices.enumerateDevices();
+          devices = all.filter(d => d.kind === 'videoinput');
+          if (devices.length > 0) {
+            deviceSel.classList.remove('hidden');
+            deviceSel.innerHTML = devices.map((d, idx) =>
+              `<option value="${d.deviceId}" ${d.deviceId === selectedDeviceId ? 'selected' : ''}>${d.label || `Camera ${idx + 1}`}</option>`
+            ).join('');
+          }
+        } catch {}
+      };
+
+      const startFallback = (msg) => {
+        usingFallback = true;
+        video.classList.add('hidden');
+        fallbackCanvas.classList.remove('hidden');
+        statusEl.textContent = msg || 'Simulated Lens';
+
+        const drawFrame = (t) => {
+          animId = requestAnimationFrame(drawFrame);
+          if (!isWindowActive(winObj)) return;
+          const w = fallbackCanvas.width, h = fallbackCanvas.height;
+          fctx.fillStyle = '#071324';
+          fctx.fillRect(0, 0, w, h);
+
+          fctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+          fctx.lineWidth = 1;
+          for (let x = 0; x < w; x += 40) { fctx.beginPath(); fctx.moveTo(x, 0); fctx.lineTo(x, h); fctx.stroke(); }
+          for (let y = 0; y < h; y += 40) { fctx.beginPath(); fctx.moveTo(0, y); fctx.lineTo(w, y); fctx.stroke(); }
+
+          const sweepX = ((t * 0.14) % (w + 160)) - 80;
+          const grad = fctx.createLinearGradient(sweepX - 80, 0, sweepX + 80, 0);
+          grad.addColorStop(0, 'rgba(56,189,248,0)');
+          grad.addColorStop(0.5, 'rgba(56,189,248,0.28)');
+          grad.addColorStop(1, 'rgba(56,189,248,0)');
+          fctx.fillStyle = grad;
+          fctx.fillRect(0, 0, w, h);
+
+          fctx.fillStyle = '#e2e8f0';
+          fctx.font = '600 28px "JetBrains Mono", monospace';
+          fctx.textAlign = 'center';
+          fctx.fillText('SIMULATED CAMERA FEED', w / 2, h / 2 - 12);
+          fctx.fillStyle = '#94a3b8';
+          fctx.font = '18px "JetBrains Mono", monospace';
+          fctx.fillText('No webcam detected — press shutter to capture snapshot', w / 2, h / 2 + 28);
+        };
+        drawFrame(0);
+      };
+
+      const tryUpgradeTrack = async (track) => {
+        if (!track || !track.applyConstraints) return;
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        const target = {};
+        if (caps.width && caps.width.max) target.width = { ideal: caps.width.max };
+        if (caps.height && caps.height.max) target.height = { ideal: caps.height.max };
+        if (caps.frameRate && caps.frameRate.max) target.frameRate = { ideal: Math.min(caps.frameRate.max, 60) };
+        if (Object.keys(target).length > 0) {
+          try { await track.applyConstraints(target); } catch {}
+        }
+      };
+
+      const startWebcam = async (forceMax = false) => {
+        stopStream();
+        usingFallback = false;
+        statusEl.textContent = forceMax ? 'Negotiating max res...' : 'Requesting HD camera...';
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Unavailable');
+          }
+
+          const profiles = forceMax
+            ? [
+                { width: { exact: 3840 }, height: { exact: 2160 }, resizeMode: 'none' },
+                { width: { exact: 2560 }, height: { exact: 1440 }, resizeMode: 'none' },
+                { width: { exact: 1920 }, height: { exact: 1080 }, resizeMode: 'none' },
+                { width: { exact: 1280 }, height: { exact: 720 }, resizeMode: 'none' },
+                { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+              ]
+            : [
+                { width: { ideal: 1920, min: 1280 }, height: { ideal: 1080, min: 720 }, frameRate: { ideal: 30 }, resizeMode: 'none' },
+                { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+                { facingMode: 'user' },
+              ];
+
+          let acquired = null;
+          for (const vSpec of profiles) {
+            const videoConstraint = selectedDeviceId
+              ? { ...vSpec, deviceId: { exact: selectedDeviceId } }
+              : { facingMode: 'user', ...vSpec };
+            try {
+              acquired = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+              break;
+            } catch {}
+          }
+          if (!acquired) {
+            acquired = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          }
+
+          stream = acquired;
+          const track = stream.getVideoTracks()[0];
+          if (track) {
+            if (track.contentHint !== undefined) track.contentHint = 'detail';
+            await tryUpgradeTrack(track);
+            const settings = track.getSettings ? track.getSettings() : {};
+            if (settings.deviceId) selectedDeviceId = settings.deviceId;
+          }
+
+          video.srcObject = stream;
+          video.classList.remove('hidden');
+          fallbackCanvas.classList.add('hidden');
+          await video.play().catch(() => {});
+
+          const updateResBadge = () => {
+            const s = track && track.getSettings ? track.getSettings() : {};
+            const vw = video.videoWidth || s.width || 0;
+            const vh = video.videoHeight || s.height || 0;
+            const fps = s.frameRate ? ` @ ${Math.round(s.frameRate)}fps` : '';
+            statusEl.textContent = vw && vh ? `LIVE • ${vw}×${vh}${fps}` : 'LIVE • Webcam';
+          };
+
+          video.onloadedmetadata = updateResBadge;
+          updateResBadge();
+          await refreshDevices();
+        } catch {
+          startFallback('Simulated Lens');
+        }
+      };
+
+      const applyFilter = (id) => {
+        filter = id;
+        const fObj = FILTERS.find(f => f.id === id) || FILTERS[0];
+        video.style.filter = fObj.css;
+        fallbackCanvas.style.filter = fObj.css;
+        body.querySelectorAll('.cam-filter').forEach(btn => {
+          const active = btn.dataset.filter === id;
+          btn.classList.toggle('accent-bg', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('border-transparent', active);
+        });
+      };
+
+      body.querySelectorAll('.cam-filter').forEach(btn => {
+        btn.onclick = () => {
+          applyFilter(btn.dataset.filter);
+          SoundManager.play('click');
+        };
+      });
+
+      deviceSel.onchange = () => {
+        selectedDeviceId = deviceSel.value;
+        SoundManager.play('click');
+        startWebcam(false);
+      };
+
+      body.querySelector('#cam-capture').onclick = () => {
+        const snap = document.createElement('canvas');
+        const fObj = FILTERS.find(f => f.id === filter) || FILTERS[0];
+        const quality = 0.96;
+        if (!usingFallback && video.readyState >= 2) {
+          snap.width = video.videoWidth || 1920;
+          snap.height = video.videoHeight || 1080;
+          const sctx = snap.getContext('2d');
+          sctx.imageSmoothingEnabled = true;
+          sctx.imageSmoothingQuality = 'high';
+          sctx.filter = fObj.css;
+          sctx.translate(snap.width, 0);
+          sctx.scale(-1, 1);
+          sctx.drawImage(video, 0, 0, snap.width, snap.height);
+        } else {
+          snap.width = fallbackCanvas.width;
+          snap.height = fallbackCanvas.height;
+          const sctx = snap.getContext('2d');
+          sctx.filter = fObj.css;
+          sctx.drawImage(fallbackCanvas, 0, 0, snap.width, snap.height);
+        }
+        const dataUrl = snap.toDataURL('image/jpeg', quality);
+        const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/:/g, '-');
+        const fileName = `Photo_${stamp}.jpg`;
+
+        fsData.Pictures = fsData.Pictures || [];
+        fsData.Pictures.unshift({ name: fileName, type: 'image', bg: 'wp-aurora', dataUrl });
+        saveFS();
+
+        lastShot = { fileName, dataUrl };
+        thumbEl.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" alt="${fileName}" />`;
+        shotLabelEl.textContent = fileName;
+        thumbBtn.disabled = false;
+
+        flashEl.style.opacity = '0.9';
+        setTimeout(() => { flashEl.style.opacity = '0'; }, 140);
+        SoundManager.play('click');
+        showToast(`Saved ${fileName} to Pictures`);
+      };
+
+      thumbBtn.onclick = () => {
+        if (!lastShot) return;
+        openApp('explorer', { folder: 'Pictures' });
+      };
+
+      body.querySelector('#cam-maxres').onclick = () => {
+        SoundManager.play('click');
+        startWebcam(true);
+      };
+
+      body.querySelector('#cam-retry').onclick = () => {
+        SoundManager.play('click');
+        startWebcam(false);
+      };
+
+      startWebcam(false);
+      winObj.cleanup = () => {
+        stopStream();
+      };
+    }
+
     // --- SETTINGS ---
     function mountSettings(body) {
       const render = () => {
@@ -3560,5 +4038,4 @@
     }
     window.addEventListener('resize', renderDesktopIcons);
   </script>
-
 </body></html>
