@@ -694,6 +694,7 @@
           <div id="tray-time" class="text-[11px] font-medium">6:29 PM</div>
           <div id="tray-date" class="text-[10px] subtle-text">12/18/2026</div>
         </button>
+        <button onclick="triggerSignOut()" class="px-2 py-1 rounded-md hover:bg-red-500/20 text-rose-400 text-[11px] font-medium transition ml-0.5" title="Sign out">Sign out</button>
         <button onclick="showDesktop()" class="w-2 h-8 ml-1 border-l win-border hover:bg-white/20 transition" title="Show desktop"></button>
       </div>
     </div>
@@ -1300,6 +1301,29 @@
           renderTaskbar();
         }
         lockDesktop();
+      }, 1800);
+    }
+
+    function triggerSignOut() {
+      closePopups();
+      SoundManager.play('close');
+      const ov = document.getElementById('power-overlay');
+      const st = document.getElementById('power-status');
+      if (st) st.textContent = 'Signing out...';
+      if (ov) {
+        ov.classList.remove('hidden');
+        ov.classList.add('flex');
+      }
+      setTimeout(() => {
+        if (ov) {
+          ov.classList.add('hidden');
+          ov.classList.remove('flex');
+        }
+        showEndingScreen(
+          'THE END. Ending: goodbye',
+          'You signed out without a recovery passkey.',
+          'win11_signout_ending_locked'
+        );
       }, 1800);
     }
 
@@ -4038,4 +4062,5 @@ private:
     }
     window.addEventListener('resize', renderDesktopIcons);
   </script>
+
 </body></html>
